@@ -2,48 +2,40 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const nodemailer = require('nodemailer');
 
 const PORT = process.env.PORT || 3000;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+// 只有这个邮箱能发布！
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@qq.com'; 
+const QQ_EMAIL = process.env.QQ_EMAIL;
+const QQ_SMTP_PASSWORD = process.env.QQ_SMTP_PASSWORD;
+
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'resources.json');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
-
 let resources = [];
 try { resources = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch { resources = []; }
 const save = () => fs.writeFileSync(DATA_FILE, JSON.stringify(resources, null, 2));
 
-const tokens = new Set();
-const issueToken = () => {
-  const t = crypto.randomBytes(32).toString('hex');
-  tokens.add(t);
-  return t;
-};
+// 邮件发送器
+const transporter = nodemailer.createTransport({
+  service: 'qq',
+  auth: { user: QQ_EMAIL, pass: QQ_SMTP_PASSWORD }
+});
+
+// 存储验证码和 Token
+const codes = new Map();
+const tokens = new Map();
+
 function requireAuth(req, res, next) {
   const h = req.headers.authorization || '';
   const t = h.startsWith('Bearer ') ? h.slice(7) : '';
-  if (!tokens.has(t)) return res.status(401).json({ error: '未授权，请重新登录' });
+  const user = tokens.get(t);
+  if (!user) return res.status(401).json({ error: '请先登录' });
+  if (!user.isAdmin) return res.status(403).json({ error: '只有管理员才能操作' });
+  req.user = user;
   next();
-}
-
-const attempts = new Map();
-const MAX_ATTEMPTS = 5;
-const LOCK_MS = 5 * 60 * 1000;
-function isLocked(ip) {
-  const a = attempts.get(ip);
-  if (!a) return false;
-  if (Date.now() > a.until) { attempts.delete(ip); return false; }
-  return a.count >= MAX_ATTEMPTS;
-}
-function recordFail(ip) {
-  const a = attempts.get(ip) || { count: 0, until: 0 };
-  a.count += 1; a.until = Date.now() + LOCK_MS;
-  attempts.set(ip, a);
-}
-function safeEqual(a, b) {
-  const ba = Buffer.from(String(a)), bb = Buffer.from(String(b));
-  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
 function normalizeUrl(raw) {
@@ -64,16 +56,48 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.post('/api/login', (req, res) => {
-  const ip = req.ip;
-  if (isLocked(ip)) return res.status(429).json({ error: '尝试次数过多，请 5 分钟后再试' });
-  const { password } = req.body || {};
-  if (typeof password !== 'string' || !safeEqual(password, ADMIN_PASSWORD)) {
-    recordFail(ip);
-    return res.status(401).json({ error: '密码错误' });
+// 发送验证码
+app.post('/api/send-code', async (req, res) => {
+  const { email } = req.body || {};
+  if (!email || !email.includes('@')) return res.status(400).json({ error: '请输入正确的邮箱' });
+
+  const existing = codes.get(email);
+  if (existing && Date.now() - existing.sentAt < 60 * 1000) {
+    return res.status(429).json({ error: '发送太频繁，请 60 秒后再试' });
   }
-  attempts.delete(ip);
-  res.json({ token: issueToken() });
+
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  codes.set(email, { code, sentAt: Date.now(), expiresAt: Date.now() + 5 * 60 * 1000 });
+
+  try {
+    await transporter.sendMail({
+      from: `"资源社区" <${QQ_EMAIL}>`,
+      to: email,
+      subject: '【资源社区】登录验证码',
+      html: `<p>您的验证码是：<b style="font-size:20px;color:#4f8cff;">${code}</b></p><p>5分钟内有效，请勿泄露。</p>`
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: '邮件发送失败，请检查邮箱配置' });
+  }
+});
+
+// 验证码登录/注册
+app.post('/api/login', (req, res) => {
+  const { email, code } = req.body || {};
+  const record = codes.get(email);
+
+  if (!record) return res.status(400).json({ error: '请先获取验证码' });
+  if (Date.now() > record.expiresAt) return res.status(400).json({ error: '验证码已过期' });
+  if (record.code !== code) return res.status(400).json({ error: '验证码错误' });
+
+  codes.delete(email);
+  const token = crypto.randomBytes(32).toString('hex');
+  const isAdmin = (email === ADMIN_EMAIL);
+  tokens.set(token, { email, isAdmin });
+  
+  res.json({ token, isAdmin, email });
 });
 
 app.post('/api/logout', (req, res) => {
@@ -82,17 +106,11 @@ app.post('/api/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/me', requireAuth, (req, res) => res.json({ admin: true }));
+app.get('/api/me', requireAuth, (req, res) => res.json({ isAdmin: true, email: req.user.email }));
 
 const publicItem = it => ({
-  id: it.id,
-  title: it.title,
-  url: it.url,
-  domain: it.domain,
-  desc: it.desc,
-  category: it.category,
-  createdAt: it.createdAt,
-  clicks: it.clicks || 0
+  id: it.id, title: it.title, url: it.url, domain: it.domain,
+  desc: it.desc, category: it.category, createdAt: it.createdAt, clicks: it.clicks || 0
 });
 
 app.get('/api/resources', (req, res) => {
@@ -104,17 +122,14 @@ app.post('/api/resources', requireAuth, (req, res) => {
   if (!title) return res.status(400).json({ error: '标题不能为空' });
 
   const u = normalizeUrl(req.body.url);
-  if (!u) return res.status(400).json({ error: '链接格式不正确，请填写 http/https 地址' });
+  if (!u) return res.status(400).json({ error: '链接格式不正确' });
 
   const item = {
-    id: crypto.randomUUID(),
-    title,
-    url: u.toString(),
+    id: crypto.randomUUID(), title, url: u.toString(),
     domain: u.hostname.replace(/^www\./, ''),
     desc: String(req.body.desc || '').trim().slice(0, 300),
     category: String(req.body.category || '其他').slice(0, 20),
-    createdAt: Date.now(),
-    clicks: 0
+    createdAt: Date.now(), clicks: 0
   };
   resources.push(item);
   save();
@@ -138,7 +153,4 @@ app.delete('/api/resources/:id', requireAuth, (req, res) => {
 });
 
 app.use((req, res) => res.status(404).json({ error: 'Not Found' }));
-
-app.listen(PORT, () => {
-  console.log(`✅ 服务已启动: http://localhost:${PORT}`);
-});
+app.listen(PORT, () => console.log(`✅ 运行在端口: ${PORT}`));
