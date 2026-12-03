@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>资源共享社区 · 链接收藏</title>
+<style>
+  *{box-sizing:border-box}[hidden]{display:none!important}
+  :root{
+    --bg:#0e1116;--panel:#161a22;--panel-2:#1c2129;--border:#2a313d;
+    --text:#e7ebf3;--muted:#8b94a7;--accent:#4f8cff;--accent-hover:#6b9dff;--radius:14px;
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--text);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background-image:
+      radial-gradient(900px 500px at 12% -10%,rgba(79,140,255,.16),transparent 60%),
+      radial-gradient(700px 420px at 92% -5%,rgba(110,231,183,.09),transparent 60%);
+    background-attachment:fixed;-webkit-font-smoothing:antialiased;
+  }
+  .topbar{
+    position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;padding:14px 28px;background:rgba(14,17,22,.78);
+    backdrop-filter:blur(14px);border-bottom:1px solid var(--border);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;
+    background:linear-gradient(135deg,#4f8cff,#6ee7b7);box-shadow:0 6px 18px rgba(79,140,255,.32);
+  }
+  .brand h1{font-size:17px;margin:0}
+  .brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .search{
+    display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);
+    border-radius:10px;padding:0 12px;height:38px;
+  }
+  .search:focus-within{border-color:var(--accent)}
+  .search input{background:none;border:none;outline:none;color:var(--text);font-size:14px;width:180px;font-family:inherit}
+  .search input::placeholder{color:var(--muted)}
+  .btn{
+    height:38px;padding:0 16px;border-radius:10px;cursor:pointer;font-size:14px;font-family:inherit;
+    font-weight:500;border:1px solid transparent;display:inline-flex;align-items:center;gap:6px;
+    white-space:nowrap;transition:all .15s;text-decoration:none;
+  }
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(79,140,255,.3)}
+  .btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
+  .btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn-ghost{background:var(--panel);color:var(--text);border-color:var(--border)}
+  .btn-ghost:hover{background:var(--panel-2);border-color:#3b4351}
+  .btn-icon{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:6px 8px;border-radius:8px;line-height:1}
+  .btn-icon:hover{background:var(--panel-2);color:var(--text)}
+  main{max-width:1240px;margin:0 auto;padding:24px 28px 80px}
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    padding:7px 15px;border-radius:999px;cursor:pointer;font-size:13px;border:1px solid var(--border);
+    background:var(--panel);color:var(--muted);transition:all .15s;font-family:inherit;
+  }
+  .chip:hover{color:var(--text);border-color:#3b4351}
+  .chip.active{background:rgba(79,140,255,.15);color:var(--accent-hover);border-color:rgba(79,140,255,.5)}
+  .count{font-size:13px;color:var(--muted)}
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px;margin-bottom:26px;animation:slideIn .25s ease;
+  }
+  @keyframes slideIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .panel-head h2{font-size:16px;margin:0}
+  .form-grid{display:grid;grid-template-columns:1fr 200px;gap:14px}
+  .form-grid label{display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted)}
+  .form-grid label.full{grid-column:1/-1}
+  .form-grid input,.form-grid select,.form-grid textarea{
+    background:var(--panel-2);border:1px solid var(--border);border-radius:9px;padding:10px 12px;
+    color:var(--text);font-size:14px;font-family:inherit;outline:none;resize:vertical;transition:border-color .15s;
+  }
+  .form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{border-color:var(--accent)}
+  .panel-foot{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:18px}
+  .status{font-size:13px;color:var(--muted);margin-right:auto}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(255px,1fr))}
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,border-color .18s,box-shadow .18s;
+  }
+  .card:hover{transform:translateY(-3px);border-color:rgba(79,140,255,.45);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+  .thumb{
+    height:96px;display:grid;place-items:center;font-size:38px;
+    background:linear-gradient(135deg,#1b2230,#141922);border-bottom:1px solid var(--border);
+  }
+  .card-body{padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:8px}
+  .card-title{
+    font-size:15px;font-weight:600;margin:0;line-height:1.35;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .card-desc{
+    font-size:13px;color:var(--muted);margin:0;line-height:1.5;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .domain{
+    font-size:12px;color:var(--accent-hover);display:flex;align-items:center;gap:4px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:auto;padding-top:4px}
+  .tag{background:rgba(79,140,255,.14);color:var(--accent-hover);padding:2px 9px;border-radius:999px;font-size:11px}
+  .card-actions{display:flex;gap:8px;padding:0 16px 16px}
+  .card-actions .btn{flex:1;justify-content:center;height:34px;font-size:13px}
+  .btn-danger{background:rgba(239,68,68,.12);color:#ff8080;border-color:rgba(239,68,68,.3);flex:none!important;padding:0 12px}
+  .btn-danger:hover{background:rgba(239,68,68,.22)}
+  .empty{text-align:center;padding:80px 20px;color:var(--muted)}
+  .empty .big{font-size:52px;margin-bottom:14px;opacity:.5}
+  .empty h3{color:var(--text);font-size:16px;margin:0 0 6px}
+  .empty p{font-size:13.5px;margin:0}
+  .modal{position:fixed;inset:0;z-index:100;background:rgba(6,8,12,.72);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:26px;
+    width:100%;max-width:380px;box-shadow:0 24px 60px rgba(0,0,0,.5);
+  }
+  .modal-card h3{margin:0 0 6px;font-size:17px}
+  .modal-card p{margin:0 0 16px}
+  .modal-card input{
+    width:100%;background:var(--panel-2);border:1px solid var(--border);border-radius:9px;
+    padding:11px 13px;color:var(--text);font-size:14px;font-family:inherit;outline:none;
+  }
+  .modal-card input:focus{border-color:var(--accent)}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  .err{color:#ff8080;font-size:12.5px;margin:10px 0 0;min-height:16px}
+  #toast{
+    position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    padding:11px 22px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;
+    transition:all .25s;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  footer{text-align:center;font-size:12px;color:var(--muted);padding:0 20px 34px}
+  @media (max-width:720px){
+    .topbar{padding:12px 16px}main{padding:18px 16px 60px}
+    .search input{width:120px}.form-grid{grid-template-columns:1fr}.brand p{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🔗</div>
+    <div>
+      <h1>资源链接社区</h1>
+      <p>收藏 · 分享 · 一起进步</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="search">
+      <span>🔍</span>
+      <input id="search" type="search" placeholder="搜索标题 / 域名…" />
+    </div>
+    <button class="btn btn-ghost" id="loginBtn">🔒 管理员登录</button>
+    <button class="btn btn-primary" id="uploadBtn" hidden>➕ 添加链接</button>
+    <button class="btn btn-ghost" id="logoutBtn" hidden>退出</button>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <div class="chips" id="chips"></div>
+    <div class="count" id="count"></div>
+  </div>
+
+  <section class="panel" id="uploadPanel" hidden>
+    <div class="panel-head">
+      <h2>➕ 添加新链接</h2>
+      <button class="btn-icon" id="closeUpload" title="收起">✕</button>
+    </div>
+    <div class="form-grid">
+      <label class="full">链接地址（必填）
+        <input id="inUrl" type="url" placeholder="https://example.com/page" />
+      </label>
+      <label>标题（必填）
+        <input id="inTitle" type="text" placeholder="给这个链接起个名字" maxlength="80" />
+      </label>
+      <label>分类
+        <select id="inCategory">
+          <option>文档</option><option>工具</option><option>教程</option>
+          <option>视频</option><option>代码</option><option>资讯</option><option>其他</option>
+        </select>
+      </label>
+      <label class="full">简介
+        <textarea id="inDesc" rows="2" placeholder="一句话介绍这个链接…" maxlength="200"></textarea>
+      </label>
+    </div>
+    <div class="panel-foot">
+      <span class="status" id="uploadStatus"></span>
+      <button class="btn btn-primary" id="submitBtn" disabled>发布链接</button>
+    </div>
+  </section>
+
+  <section class="grid" id="grid"></section>
+  <div class="empty" id="empty">
+    <div class="big">🔗</div>
+    <h3>还没有任何链接</h3>
+    <p>等待第一位分享者带来好东西</p>
+  </div>
+</main>
+
+<footer>链接分享社区 · 请勿分享违法违规内容</footer>
+
+<div class="modal" id="loginModal" hidden>
+  <div class="modal-card">
+    <h3>🔐 管理员验证</h3>
+    <p class="hint" style="color:var(--muted);font-size:12px">只有管理员可以添加和删除链接</p>
+    <input type="password" id="pwdInput" placeholder="请输入管理密码" autocomplete="current-password" />
+    <p class="err" id="loginErr"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelLogin">取消</button>
+      <button class="btn btn-primary" id="confirmLogin">进入</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const CATEGORIES = ['全部','文档','工具','教程','视频','代码','资讯','其他'];
+const CAT_ICON = {文档:'📄',工具:'🛠️',教程:'📚',视频:'🎬',代码:'💻',资讯:'📰',其他:'🔗'};
+
+let items = [], currentCat = '全部', query = '', isAdmin = false;
+let token = sessionStorage.getItem('rc_token') || '';
+
+const $ = id => document.getElementById(id);
+const grid = $('grid'), emptyBox = $('empty'), chipsBox = $('chips'), countEl = $('count');
+const searchInput = $('search'), loginBtn = $('loginBtn'), uploadBtn = $('uploadBtn'), logoutBtn = $('logoutBtn');
+const uploadPanel = $('uploadPanel'), inUrl = $('inUrl'), inTitle = $('inTitle');
+const inCategory = $('inCategory'), inDesc = $('inDesc'), submitBtn = $('submitBtn'), uploadStatus = $('uploadStatus');
+const loginModal = $('loginModal'), pwdInput = $('pwdInput'), loginErr = $('loginErr'), confirmLoginBtn = $('confirmLogin');
+
+function el(tag, cls){ const e=document.createElement(tag); if(cls)e.className=cls; return e; }
+function fmtDate(ts){ const d=new Date(ts),p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+async function api(path,{method='GET',body,headers={}}={}){
+  const h={...headers};
+  if(token) h['Authorization']='Bearer '+token;
+  const res = await fetch('/api'+path,{method,body,headers:h});
+  const ct = res.headers.get('content-type')||'';
+  const data = ct.includes('application/json') ? await res.json().catch(()=>null) : null;
+  if(res.status===401){ setAdmin(false); throw new Error('登录已失效，请重新登录'); }
+  if(!res.ok) throw new Error((data&&data.error)||`请求失败(${res.status})`);
+  return data;
+}
+
+function renderChips(){
+  const used = new Set(items.map(i=>i.category));
+  const cats = ['全部', ...CATEGORIES.filter(c=>c!=='全部'&&used.has(c))];
+  chipsBox.innerHTML='';
+  cats.forEach(cat=>{
+    const b=el('button','chip'+(cat===currentCat?' active':''));
+    b.textContent=cat;
+    b.onclick=()=>{currentCat=cat;renderChips();render();};
+    chipsBox.appendChild(b);
+  });
+}
+
+function getFiltered(){
+  const q=query.trim().toLowerCase();
+  return items.filter(it=>{
+    const okCat = currentCat==='全部'||it.category===currentCat;
+    const okQ = !q || it.title.toLowerCase().includes(q)
+      || (it.desc||'').toLowerCase().includes(q)
+      || (it.domain||'').toLowerCase().includes(q);
+    return okCat&&okQ;
+  });
+}
+
+function render(){
+  const list=getFiltered();
+  grid.innerHTML='';
+  list.forEach(it=>grid.appendChild(buildCard(it)));
+  emptyBox.hidden = list.length>0;
+  if(list.length===0 && items.length>0){
+    emptyBox.querySelector('h3').textContent='没有找到匹配的链接';
+    emptyBox.querySelector('p').textContent='换个关键词或分类试试';
+  }else{
+    emptyBox.querySelector('h3').textContent='还没有任何链接';
+    emptyBox.querySelector('p').textContent='等待第一位分享者带来好东西';
+  }
+  countEl.textContent=`共 ${list.length} 个链接`;
+}
+
+function buildCard(it){
+  const card=el('article','card');
+  const thumb=el('div','thumb');
+  thumb.textContent = CAT_ICON[it.category] || '🔗';
+  card.appendChild(thumb);
+
+  const body=el('div','card-body');
+  const title=el('h3','card-title');
+  title.textContent=it.title; title.title=it.title;
+  body.appendChild(title);
+
+  if(it.desc){
+    const desc=el('p','card-desc');
+    desc.textContent=it.desc; desc.title=it.desc;
+    body.appendChild(desc);
+  }
+
+  const domain=el('div','domain');
+  domain.textContent='🌐 '+it.domain; domain.title=it.url;
+  body.appendChild(domain);
+
+  const meta=el('div','meta');
+  const tag=el('span','tag'); tag.textContent=it.category; meta.appendChild(tag);
+  const date=el('span'); date.textContent=fmtDate(it.createdAt); meta.appendChild(date);
+  const clk=el('span'); clk.textContent='👁 '+it.clicks; clk.dataset.clicks=it.id; meta.appendChild(clk);
+  body.appendChild(meta);
+  card.appendChild(body);
+
+  const actions=el('div','card-actions');
+  const openA=document.createElement('a');
+  openA.className='btn btn-primary';
+  openA.textContent='打开';
+  openA.href=it.url;
+  openA.target='_blank';
+  openA.rel='noopener noreferrer nofollow';
+  openA.onclick=()=>{
+    it.clicks++;
+    const span=card.querySelector(`[data-clicks="${it.id}"]`);
+    if(span) span.textContent='👁 '+it.clicks;
+    api(`/resources/${it.id}/click`,{method:'POST'}).catch(()=>{});
+  };
+  actions.appendChild(openA);
+
+  const copyBtn=el('button','btn btn-ghost');
+  copyBtn.textContent='复制';
+  copyBtn.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(it.url);
+      toast('链接已复制');
+    }catch{ toast('复制失败，请手动选择'); }
+  };
+  actions.appendChild(copyBtn);
+
+  if(isAdmin){
+    const delBtn=el('button','btn btn-danger');
+    delBtn.textContent='删除';
+    delBtn.onclick=()=>removeItem(it);
+    actions.appendChild(delBtn);
+  }
+
+  card.appendChild(actions);
+  return card;
+}
+
+async function removeItem(it){
+  if(!isAdmin) return;
+  if(!confirm(`确定删除「${it.title}」吗？`)) return;
+  try{
+    await api(`/resources/${it.id}`,{method:'DELETE'});
+    items=items.filter(x=>x.id!==it.id);
+    renderChips(); render(); toast('已删除');
+  }catch(e){ alert('删除失败：'+e.message); }
+}
+
+function setAdmin(v){
+  isAdmin=v;
+  loginBtn.hidden=v; uploadBtn.hidden=!v; logoutBtn.hidden=!v;
+  if(!v){ uploadPanel.hidden=true; token=''; sessionStorage.removeItem('rc_token'); }
+  render();
+}
+function openLogin(){ loginModal.hidden=false; loginErr.textContent=''; pwdInput.value=''; setTimeout(()=>pwdInput.focus(),50); }
+function closeLogin(){ loginModal.hidden=true; pwdInput.value=''; loginErr.textContent=''; }
+
+async function tryLogin(){
+  const password=pwdInput.value;
+  if(!password){ loginErr.textContent='请输入密码'; return; }
+  confirmLoginBtn.disabled=true;
+  try{
+    const res=await fetch('/api/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({password})
+    });
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error||'登录失败');
+    token=data.token;
+    sessionStorage.setItem('rc_token',token);
+    setAdmin(true); closeLogin();
+    uploadPanel.hidden=false;
+    uploadPanel.scrollIntoView({behavior:'smooth',block:'start'});
+    toast('欢迎回来，管理员 👑');
+  }catch(e){
+    loginErr.textContent=e.message;
+    pwdInput.value=''; pwdInput.focus();
+  }finally{ confirmLoginBtn.disabled=false; }
+}
+
+async function logout(){
+  try{ await api('/logout',{method:'POST'}); }catch{}
+  setAdmin(false); toast('已退出管理模式');
+}
+
+function updateSubmitState(){
+  submitBtn.disabled = !(isAdmin && inUrl.value.trim() && inTitle.value.trim());
+}
+
+async function submitUpload(){
+  if(!isAdmin) return;
+  const url=inUrl.value.trim(), title=inTitle.value.trim();
+  if(!url){ inUrl.focus(); return; }
+  if(!title){ inTitle.focus(); return; }
+
+  submitBtn.disabled=true;
+  submitBtn.textContent='发布中…';
+  uploadStatus.textContent='';
+
+  try{
+    const item=await api('/resources',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        url, title,
+        desc:inDesc.value.trim(),
+        category:inCategory.value
+      })
+    });
+    items.unshift(item);
+    inUrl.value=''; inTitle.value=''; inDesc.value=''; inCategory.value='文档';
+    updateSubmitState();
+    renderChips(); render();
+    uploadPanel.hidden=true;
+    toast('🎉 链接已发布');
+  }catch(e){
+    uploadStatus.textContent='发布失败：'+e.message;
+  }finally{
+    submitBtn.textContent='发布链接';
+    updateSubmitState();
+  }
+}
+
+function bindEvents(){
+  searchInput.addEventListener('input',e=>{query=e.target.value;render();});
+
+  loginBtn.addEventListener('click',openLogin);
+  logoutBtn.addEventListener('click',logout);
+  uploadBtn.addEventListener('click',()=>{
+    if(!isAdmin) return;
+    uploadPanel.hidden=!uploadPanel.hidden;
+    if(!uploadPanel.hidden){
+      uploadPanel.scrollIntoView({behavior:'smooth',block:'start'});
+      setTimeout(()=>inUrl.focus(),250);
+    }
+  });
+  $('closeUpload').addEventListener('click',()=>{uploadPanel.hidden=true;});
+
+  confirmLoginBtn.addEventListener('click',tryLogin);
+  $('cancelLogin').addEventListener('click',closeLogin);
+  pwdInput.addEventListener('keydown',e=>{
+    if(e.key==='Enter') tryLogin();
+    if(e.key==='Escape') closeLogin();
+  });
+  loginModal.addEventListener('click',e=>{if(e.target===loginModal) closeLogin();});
+
+  [inUrl,inTitle].forEach(i=>i.addEventListener('input',updateSubmitState));
+  [inUrl,inTitle,inDesc].forEach(i=>i.addEventListener('keydown',e=>{
+    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); if(!submitBtn.disabled) submitUpload(); }
+  }));
+  submitBtn.addEventListener('click',submitUpload);
+
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      if(!loginModal.hidden) closeLogin();
+      else if(!uploadPanel.hidden) uploadPanel.hidden=true;
+    }
+  });
+}
+
+(async function init(){
+  bindEvents();
+  if(token){
+    try{ await api('/me'); isAdmin=true; }catch{ token=''; }
+  }
+  setAdmin(!!token);
+
+  try{ items=(await api('/resources'))||[]; }
+  catch(e){ toast('加载失败：'+e.message); }
+
+  renderChips(); render();
+})();
+</script>
+</body>
+  </html>
