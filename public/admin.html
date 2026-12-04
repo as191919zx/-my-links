@@ -10,7 +10,7 @@
   body{background:var(--bg);color:var(--text);min-height:100vh;margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:20px}
   .container{max-width:800px;margin:0 auto}
   .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px}
-  h2{margin-top:0;font-size:18px;margin-bottom:20px}
+  h2{margin-top:0;font-size:18px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center}
   .form-group{margin-bottom:15px;display:flex;flex-direction:column;gap:8px}
   .form-group label{font-size:13px;color:var(--muted)}
   input,select,textarea{background:#1c2129;border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-size:14px;outline:none;font-family:inherit}
@@ -21,12 +21,16 @@
   .btn-primary:hover{background:#6b9dff}
   .btn-danger{background:rgba(239,68,68,.15);color:#ff8080;border:1px solid rgba(239,68,68,.3);padding:0 12px;height:32px;font-size:12px;border-radius:6px;cursor:pointer}
   .btn-danger:hover{background:rgba(239,68,68,.3)}
+  .btn-edit{background:rgba(79,140,255,.15);color:#6b9dff;border:1px solid rgba(79,140,255,.3);padding:0 12px;height:32px;font-size:12px;border-radius:6px;cursor:pointer;margin-right:8px}
+  .btn-edit:hover{background:rgba(79,140,255,.3)}
   .list-item{display:flex;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid var(--border)}
   .list-item:last-child{border-bottom:none}
   .item-info{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
   .item-info img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:#1b2230}
   .item-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
   #loginView,#adminView{display:none}
+  .cancel-edit{font-size:12px;color:#ff8080;cursor:pointer;text-decoration:underline;font-weight:normal}
+  .cancel-edit:hover{color:#ff5252}
 </style>
 </head>
 <body>
@@ -45,8 +49,11 @@
 
   <!-- 管理模块 -->
   <div id="adminView">
-    <div class="card">
-      <h2>➕ 添加新资源</h2>
+    <div class="card" id="formCard">
+      <h2>
+        <span id="formTitle">➕ 添加新资源</span>
+        <span id="cancelEditBtn" class="cancel-edit" style="display:none" onclick="resetForm()">取消编辑</span>
+      </h2>
       <div class="form-group">
         <label>链接地址（必填）</label>
         <input id="url" type="url" placeholder="https://..." />
@@ -65,14 +72,14 @@
         </div>
       </div>
       <div class="form-group">
-        <label>封面图片（可选）</label>
+        <label>封面图片（不改则留空）</label>
         <input type="file" id="image" accept="image/*" style="padding:8px" />
       </div>
       <div class="form-group">
         <label>简介（可选）</label>
         <textarea id="desc" rows="2" placeholder="一句话简介..."></textarea>
       </div>
-      <button class="btn btn-primary" id="submitBtn" onclick="upload()">发布资源</button>
+      <button class="btn btn-primary" id="submitBtn" onclick="submitData()">发布资源</button>
       <p id="uploadMsg" style="color:var(--accent);font-size:13px;margin-top:10px"></p>
     </div>
 
@@ -85,6 +92,9 @@
 
 <script>
 let token = sessionStorage.getItem('admin_token') || '';
+let editingId = null; // 记录当前正在编辑的资源 ID
+let currentList = []; // 保存列表数据用于编辑回显
+
 const $ = id => document.getElementById(id);
 
 function showView() {
@@ -113,11 +123,11 @@ async function login() {
 
 async function loadList() {
   const res = await fetch('/api/resources');
-  const list = await res.json();
-  $('totalCount').textContent = list.length;
+  currentList = await res.json();
+  $('totalCount').textContent = currentList.length;
   $('listBox').innerHTML = '';
   
-  list.forEach(it => {
+  currentList.forEach(it => {
     const div = document.createElement('div');
     div.className = 'list-item';
     div.innerHTML = `
@@ -125,19 +135,58 @@ async function loadList() {
         ${it.image ? `<img src="${it.image}">` : `<div style="width:40px;text-align:center;font-size:20px">🔗</div>`}
         <div class="item-text">${it.title}</div>
       </div>
-      <button class="btn-danger" onclick="del('${it.id}')">删除</button>
+      <div>
+        <button class="btn-edit" onclick="editItem('${it.id}')">修改</button>
+        <button class="btn-danger" onclick="del('${it.id}')">删除</button>
+      </div>
     `;
     $('listBox').appendChild(div);
   });
 }
 
-async function upload() {
+// 点击修改按钮触发
+function editItem(id) {
+  const it = currentList.find(x => x.id === id);
+  if (!it) return;
+
+  editingId = id;
+  $('formTitle').textContent = '✏️ 修改资源';
+  $('cancelEditBtn').style.display = 'inline';
+  $('submitBtn').textContent = '保存修改';
+  
+  // 将数据填入表单
+  $('url').value = it.url;
+  $('title').value = it.title;
+  $('category').value = it.category;
+  $('desc').value = it.desc || '';
+  $('image').value = ''; // 清空文件选择框
+  
+  // 滚动到顶部表单
+  $('formCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// 重置表单（取消编辑或发布成功后）
+function resetForm() {
+  editingId = null;
+  $('formTitle').textContent = '➕ 添加新资源';
+  $('cancelEditBtn').style.display = 'none';
+  $('submitBtn').textContent = '发布资源';
+  
+  $('url').value = ''; 
+  $('title').value = ''; 
+  $('desc').value = ''; 
+  $('image').value = '';
+  $('category').value = '文档';
+  $('uploadMsg').textContent = '';
+}
+
+async function submitData() {
   const url = $('url').value.trim();
   const title = $('title').value.trim();
   if (!url || !title) return $('uploadMsg').textContent = '请填写链接和标题';
 
   $('submitBtn').disabled = true;
-  $('uploadMsg').textContent = '发布中...';
+  $('uploadMsg').textContent = editingId ? '保存中...' : '发布中...';
 
   const fd = new FormData();
   fd.append('url', url);
@@ -146,20 +195,23 @@ async function upload() {
   fd.append('desc', $('desc').value.trim());
   if ($('image').files[0]) fd.append('image', $('image').files[0]);
 
+  const apiUrl = editingId ? `/api/resources/${editingId}` : '/api/resources';
+  const method = editingId ? 'PUT' : 'POST';
+
   try {
-    const res = await fetch('/api/resources', {
-      method: 'POST',
+    const res = await fetch(apiUrl, {
+      method: method,
       headers: { 'Authorization': 'Bearer ' + token },
       body: fd
     });
+    
     if (!res.ok) {
       if (res.status === 401) { token = ''; sessionStorage.removeItem('admin_token'); showView(); }
-      throw new Error('发布失败，权限过期或格式错误');
+      throw new Error('操作失败，请检查格式');
     }
     
-    // 清空输入并刷新列表
-    $('url').value = ''; $('title').value = ''; $('desc').value = ''; $('image').value = '';
-    $('uploadMsg').textContent = '✅ 发布成功！';
+    $('uploadMsg').textContent = editingId ? '✅ 修改成功！' : '✅ 发布成功！';
+    resetForm();
     setTimeout(() => $('uploadMsg').textContent = '', 3000);
     loadList();
   } catch (e) {
@@ -176,6 +228,8 @@ async function del(id) {
       method: 'DELETE',
       headers: { 'Authorization': 'Bearer ' + token }
     });
+    // 如果删除的是正在编辑的，清空表单
+    if (editingId === id) resetForm();
     loadList();
   } catch (e) { alert('删除失败'); }
 }
