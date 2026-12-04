@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const multer = require('multer');
 
 const PORT = process.env.PORT || 3000;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123'; // 在 Railway 变量里改密码
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123'; 
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'resources.json');
@@ -15,7 +15,6 @@ let resources = [];
 try { resources = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch { resources = []; }
 const saveRes = () => fs.writeFileSync(DATA_FILE, JSON.stringify(resources, null, 2));
 
-// 图片上传配置
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     const dir = path.join(DATA_DIR, 'uploads');
@@ -29,9 +28,7 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
 
-// 简单的内存 Token 用于后台鉴权
 const tokens = new Set();
-
 function requireAuth(req, res, next) {
   const h = req.headers.authorization || '';
   const t = h.startsWith('Bearer ') ? h.slice(7) : '';
@@ -43,12 +40,10 @@ const app = express();
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// 后台页面路由
 app.get('/admin', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-// 后台登录
 app.post('/api/admin/login', (req, res) => {
   const { password } = req.body || {};
   if (password === ADMIN_PASSWORD) {
@@ -60,13 +55,16 @@ app.post('/api/admin/login', (req, res) => {
   }
 });
 
-// 获取所有资源（公开）
+// 获取列表：优先展示置顶，其次按时间倒序
 app.get('/api/resources', (req, res) => {
-  const list = resources.slice().sort((a, b) => b.createdAt - a.createdAt);
+  const list = resources.slice().sort((a, b) => {
+    if (a.isPinned && !b.isPinned) return -1;
+    if (!a.isPinned && b.isPinned) return 1;
+    return b.createdAt - a.createdAt;
+  });
   res.json(list);
 });
 
-// 上传资源（需后台登录）
 app.post('/api/resources', requireAuth, upload.single('image'), (req, res) => {
   const title = String(req.body.title || '').trim().slice(0, 120);
   const rawUrl = String(req.body.url || '').trim();
@@ -86,28 +84,55 @@ app.post('/api/resources', requireAuth, upload.single('image'), (req, res) => {
     category: String(req.body.category || '其他').slice(0, 20),
     image: req.file ? `/api/images/${req.file.filename}` : null,
     createdAt: Date.now(),
-    clicks: 0
+    clicks: 0,
+    isPinned: req.body.isPinned === 'true' // 接收置顶参数
   };
   resources.push(item);
   saveRes();
   res.json(item);
 });
 
-// 读取图片
+app.put('/api/resources/:id', requireAuth, upload.single('image'), (req, res) => {
+  const it = resources.find(r => r.id === req.params.id);
+  if (!it) return res.status(404).json({ error: '资源不存在' });
+
+  if (req.body.title) it.title = String(req.body.title).trim().slice(0, 120);
+  if (req.body.desc !== undefined) it.desc = String(req.body.desc).trim().slice(0, 300);
+  if (req.body.category) it.category = String(req.body.category).slice(0, 20);
+  
+  if (req.body.url) {
+    let url = String(req.body.url).trim();
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try { 
+      it.url = url;
+      it.domain = new URL(url).hostname.replace(/^www\./, '');
+    } catch { return res.status(400).json({ error: '链接格式错误' }); }
+  }
+
+  if (req.body.isPinned !== undefined) {
+    it.isPinned = req.body.isPinned === 'true';
+  }
+
+  if (req.file) {
+    it.image = `/api/images/${req.file.filename}`;
+  }
+
+  saveRes();
+  res.json(it);
+});
+
 app.get('/api/images/:filename', (req, res) => {
   const filePath = path.join(DATA_DIR, 'uploads', req.params.filename);
   if (!fs.existsSync(filePath)) return res.status(404).end();
   res.sendFile(filePath);
 });
 
-// 记录点击（公开）
 app.post('/api/resources/:id/click', (req, res) => {
   const it = resources.find(r => r.id === req.params.id);
   if (it) { it.clicks = (it.clicks || 0) + 1; saveRes(); }
   res.json({ ok: true });
 });
 
-// 删除资源（需后台登录）
 app.delete('/api/resources/:id', requireAuth, (req, res) => {
   const idx = resources.findIndex(r => r.id === req.params.id);
   if (idx > -1) {
