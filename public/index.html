@@ -5,23 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>资源链接社区</title>
 <style>
-  *{box-sizing:border-box}
+  *{box-sizing:border-box}[hidden]{display:none!important}
   :root{--bg:#0e1116;--panel:#161a22;--panel-2:#1c2129;--border:#2a313d;--text:#e7ebf3;--muted:#8b94a7;--accent:#4f8cff;--radius:14px}
   body{background:var(--bg);color:var(--text);min-height:100vh;margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background-image:radial-gradient(900px 500px at 12% -10%,rgba(79,140,255,.16),transparent 60%),radial-gradient(700px 420px at 92% -5%,rgba(110,231,183,.09),transparent 60%);background-attachment:fixed}
-  .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 28px;background:rgba(14,17,22,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
-  .brand{display:flex;align-items:center;gap:12px}
-  .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#4f8cff,#6ee7b7)}
-  .brand h1{font-size:17px;margin:0}
+  .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 28px;background:rgba(14,17,22,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#4f8cff,#6ee7b7)}
+  .brand h1{font-size:17px;margin:0}.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:0 12px;height:38px}
   .search input{background:none;border:none;outline:none;color:var(--text);font-size:14px;width:180px}
-  main{max-width:1240px;margin:0 auto;padding:24px 28px 80px}
-  .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+  .btn{height:38px;padding:0 16px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:500;border:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:all .15s;text-decoration:none}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(79,140,255,.3)}.btn-primary:hover{background:#6b9dff}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn-warning{background:#ff9f43;color:#fff;box-shadow:0 4px 14px rgba(255,159,67,.3)}.btn-warning:hover{background:#ffb067}
+  main{max-width:1240px;margin:0 auto;padding:24px 28px 80px}.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
   .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:7px 15px;border-radius:999px;cursor:pointer;font-size:13px;border:1px solid var(--border);background:var(--panel);color:var(--muted);transition:all .15s}
   .chip.active{background:rgba(79,140,255,.15);color:var(--accent);border-color:rgba(79,140,255,.5)}
-  .count{font-size:13px;color:var(--muted)}
-  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(255px,1fr))}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .18s}
-  .card:hover{transform:translateY(-3px);border-color:rgba(79,140,255,.45)}
+  .count{font-size:13px;color:var(--muted)}.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(255px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .18s;position:relative}
+  .card:hover{transform:translateY(-3px);border-color:rgba(79,140,255,.45);cursor:pointer}
+  .pin-flag{position:absolute;top:10px;right:10px;background:linear-gradient(135deg,#ff9f43,#ff5252);color:#fff;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:bold;z-index:10}
   .thumb{height:130px;display:grid;place-items:center;font-size:38px;background:linear-gradient(135deg,#1b2230,#141922);border-bottom:1px solid var(--border);overflow:hidden}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .card-body{padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:8px}
@@ -30,44 +32,211 @@
   .domain{font-size:12px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .meta{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-top:auto}
   .tag{background:rgba(79,140,255,.14);color:var(--accent);padding:2px 9px;border-radius:999px;font-size:11px}
-  .card-actions{display:flex;gap:8px;padding:0 16px 16px}
-  .btn{height:34px;flex:1;border-radius:10px;cursor:pointer;font-size:13px;font-weight:500;border:none;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:all .15s}
-  .btn-primary{background:var(--accent);color:#fff}
-  .btn-primary:hover{background:#6b9dff}
-  .btn-ghost{background:var(--panel-2);color:var(--text);border:1px solid var(--border)}
-  .btn-ghost:hover{background:#2a313d}
+  .card-actions{display:flex;gap:8px;padding:0 16px 16px}.card-actions .btn{flex:1;justify-content:center;height:34px;font-size:13px;box-shadow:none}
+  .btn-ghost{background:var(--panel-2);color:var(--text);border:1px solid var(--border)}.btn-ghost:hover{background:#2a313d}
   footer{text-align:center;font-size:12px;color:var(--muted);padding:20px}
+  .modal{position:fixed;inset:0;z-index:100;background:rgba(6,8,12,.72);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px}
+  .modal-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;position:relative}
+  .modal-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;z-index:10}
+  .detail-header{display:flex;gap:16px;margin-bottom:20px;align-items:flex-start}
+  .detail-thumb{width:100px;height:100px;border-radius:12px;object-fit:cover;background:var(--panel-2);flex-shrink:0;display:grid;place-items:center;font-size:40px}
+  .detail-info h2{margin:0 0 10px;font-size:18px}.detail-info .desc{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.5}
+  .divider{height:1px;background:var(--border);margin:20px 0}
+  .comment-item{padding:12px 0;border-bottom:1px dashed var(--border)}.comment-item:last-child{border:none}
+  .c-head{display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px}.c-name{color:var(--accent);font-weight:bold}.c-time{color:var(--muted)}
+  .c-content{font-size:14px;line-height:1.5}
+  .form-group{margin-bottom:12px;display:flex;flex-direction:column;gap:6px}
+  input[type="text"],textarea{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-size:14px;outline:none;font-family:inherit;width:100%}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  .msg{font-size:13px;margin-top:8px;color:#ff9f43}
+  .announcement-box{background:rgba(255,159,67,.1);border:1px solid rgba(255,159,67,.3);padding:16px;border-radius:12px;font-size:14px;line-height:1.6;color:#ffb067;margin-bottom:20px;white-space:pre-wrap;}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand">
-    <div class="logo">🔗</div>
-    <div><h1>资源链接社区</h1></div>
+  <div class="brand"><div class="logo">🔗</div><div><h1>资源链接社区</h1></div></div>
+  <div class="top-actions">
+    <div class="search"><span>🔍</span><input id="search" type="search" placeholder="搜索标题 / 域名…" /></div>
+    <button class="btn btn-warning" id="annBtn" hidden onclick="showAnnouncement()">📢 查看公告</button>
+    <a href="/admin" target="_blank" class="btn btn-primary">⚙️ 管理后台</a>
   </div>
-  <div class="search"><span>🔍</span><input id="search" type="search" placeholder="搜索标题 / 域名…" /></div>
 </header>
 
 <main>
-  <div class="toolbar">
-    <div class="chips" id="chips"></div>
-    <div class="count" id="count"></div>
-  </div>
+  <div class="toolbar"><div class="chips" id="chips"></div><div class="count" id="count"></div></div>
   <section class="grid" id="grid"></section>
 </main>
 
 <footer>链接分享社区 · 请勿分享违法违规内容</footer>
 
+<!-- 公告弹窗 -->
+<div class="modal" id="annModal" hidden>
+  <div class="modal-card">
+    <button class="modal-close" onclick="$('annModal').hidden=true">✕</button>
+    <h3 style="margin-top:0;">📢 系统公告</h3>
+    <div class="announcement-box" id="annContent"></div>
+  </div>
+</div>
+
+<!-- 首次进站强制设置昵称 -->
+<div class="modal" id="nicknameModal" hidden>
+  <div class="modal-card">
+    <h3 style="margin-top:0;margin-bottom:10px;">👋 欢迎来到资源社区</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">首次访问，请为自己设置一个专属昵称。</p>
+    <div class="form-group"><label>昵称（必须是 <strong>5 个字</strong>，不含广告违禁词）</label><input type="text" id="setupName" placeholder="请输入5个字昵称" maxlength="5" /></div>
+    <p class="msg" id="setupMsg" style="color:#ff5252;min-height:18px;"></p>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;" onclick="saveNickname()">进入社区</button>
+  </div>
+</div>
+
+<!-- 详情 & 评论弹窗 -->
+<div class="modal" id="detailModal" hidden>
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeDetail()">✕</button>
+    <div class="detail-header">
+      <div class="detail-thumb" id="dtThumb"></div>
+      <div class="detail-info">
+        <h2 id="dtTitle"></h2><p class="desc" id="dtDesc"></p>
+        <a id="dtLink" href="#" target="_blank" class="btn btn-primary" style="height:32px;font-size:13px;box-shadow:none;" onclick="recordClick()">前往查看原文</a>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <h3 style="font-size:15px;margin-bottom:12px;">💬 评论 (<span id="cCount">0</span>)</h3>
+    <div id="commentList"></div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="font-size:15px;margin:0;">发表评论</h3>
+      <span style="font-size:12px;color:var(--accent);cursor:pointer;text-decoration:underline;" onclick="openChangeName()">修改昵称</span>
+    </div>
+    <div class="form-group">
+      <input type="text" id="cName" readonly style="background:var(--panel);border-color:transparent;cursor:not-allowed;" title="如需修改请点右上角'修改昵称'" />
+    </div>
+    <div class="form-group"><textarea id="cContent" rows="3" placeholder="说点什么...（提交后需管理员审核）" maxlength="200"></textarea></div>
+    <button class="btn btn-primary" id="submitBtn" style="width:100%;justify-content:center;" onclick="submitComment()">提交评论</button>
+    <p class="msg" id="cMsg"></p>
+  </div>
+</div>
+
+<!-- 申请改名弹窗 -->
+<div class="modal" id="changeNameModal" hidden>
+  <div class="modal-card" style="max-width:380px;">
+    <h3 style="margin-top:0;">✏️ 申请修改昵称</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">修改后需管理员审核通过才能生效。</p>
+    <div class="form-group"><label>新昵称（5个字）</label><input type="text" id="newNameInput" maxlength="5" /></div>
+    <p class="msg" id="changeMsg"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-ghost" onclick="$('changeNameModal').hidden=true">取消</button>
+      <button class="btn btn-primary" onclick="submitNameChange()">提交审核</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const CATEGORIES = ['全部','文档','工具','教程','视频','代码','资讯','其他'];
 const CAT_ICON = {文档:'📄',工具:'🛠️',教程:'📚',视频:'🎬',代码:'💻',资讯:'📰',其他:'🔗'};
+const BAD_WORDS = ['加微', '刷单', '兼职', '赚钱', '代发', '赌', '博', '色', '黄', '片', '裸', '炮', '嫖', '六合', '彩', 'VX', 'QQ', '加V', '微信', '引流', '吃瓜', '色情', '广告'];
+const COOLDOWN_MS = 60 * 60 * 1000;
+
 let items = [], currentCat = '全部', query = '';
+let currentDetailId = null;
+let userId = localStorage.getItem('user_id') || '';
+let myNickname = localStorage.getItem('user_nickname') || '';
+let cooldownTimer = null;
 
 const $ = id => document.getElementById(id);
 const grid = $('grid'), chipsBox = $('chips'), countEl = $('count'), searchInput = $('search');
 
+async function init() {
+  // 检查公告
+  try {
+    const res = await fetch('/api/announcement');
+    const cfg = await res.json();
+    if (cfg.announcement) {
+      $('annBtn').hidden = false;
+      $('annContent').textContent = cfg.announcement;
+    }
+  } catch(e){}
+
+  // 检查用户
+  if (userId) {
+    try {
+      const res = await fetch('/api/user/me?id=' + userId);
+      if (res.ok) {
+        const u = await res.json();
+        myNickname = u.nickname;
+        localStorage.setItem('user_nickname', myNickname);
+      } else {
+        userId = ''; localStorage.removeItem('user_id');
+      }
+    } catch(e){}
+  }
+
+  if (!userId) $('nicknameModal').hidden = false;
+
+  // 加载资源
+  try {
+    const res = await fetch('/api/resources');
+    items = await res.json();
+  } catch(e){}
+  renderChips(); render();
+}
+
+function showAnnouncement() { $('annModal').hidden = false; }
+
+async function saveNickname() {
+  const name = $('setupName').value.trim();
+  if (name.length !== 5) return $('setupMsg').textContent = '昵称必须刚好 5 个字';
+  for (let w of BAD_WORDS) if (name.toLowerCase().includes(w.toLowerCase())) return $('setupMsg').textContent = '包含违规词汇';
+
+  try {
+    const res = await fetch('/api/user/register', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ nickname: name })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    userId = data.id;
+    myNickname = data.nickname;
+    localStorage.setItem('user_id', userId);
+    localStorage.setItem('user_nickname', myNickname);
+    $('nicknameModal').hidden = true;
+  } catch(e) {
+    $('setupMsg').textContent = e.message;
+  }
+}
+
+function openChangeName() {
+  $('newNameInput').value = '';
+  $('changeMsg').textContent = '';
+  $('changeNameModal').hidden = false;
+}
+
+async function submitNameChange() {
+  const newName = $('newNameInput').value.trim();
+  if (newName.length !== 5) return $('changeMsg').textContent = '必须正好 5 个字';
+  for (let w of BAD_WORDS) if (newName.toLowerCase().includes(w.toLowerCase())) return $('changeMsg').textContent = '包含违规词';
+
+  $('changeMsg').style.color = '#ff9f43';
+  $('changeMsg').textContent = '提交中...';
+
+  try {
+    const res = await fetch('/api/user/request-name', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ id: userId, newName })
+    });
+    if (!res.ok) throw new Error('提交失败');
+    $('changeMsg').style.color = '#4ade80';
+    $('changeMsg').textContent = '✅ 已提交，请等待管理员审核！';
+    setTimeout(() => $('changeNameModal').hidden = true, 1500);
+  } catch(e) {
+    $('changeMsg').style.color = '#ff5252';
+    $('changeMsg').textContent = e.message;
+  }
+}
+
 function fmtDate(ts){ const d=new Date(ts),p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+function fmtTime(ts){ const d=new Date(ts),p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
 
 function renderChips(){
   const used = new Set(items.map(i=>i.category));
@@ -94,62 +263,108 @@ function render(){
   list.forEach(it=>{
     const card = document.createElement('article');
     card.className = 'card';
+    card.onclick = (e) => { if(e.target.tagName === 'A' || e.target.tagName === 'BUTTON') return; openDetail(it); };
     
-    // 缩略图
+    let pinHtml = it.isPinned ? `<div class="pin-flag">📌 置顶</div>` : '';
     let thumbHtml = `<div class="thumb">`;
-    if(it.image) thumbHtml += `<img src="${it.image}" loading="lazy">`;
-    else thumbHtml += (CAT_ICON[it.category] || '🔗');
+    if(it.image) thumbHtml += `<img src="${it.image}" loading="lazy">`; else thumbHtml += (CAT_ICON[it.category] || '🔗');
     thumbHtml += `</div>`;
-    card.innerHTML = thumbHtml;
+    card.innerHTML = pinHtml + thumbHtml;
 
-    // 主体
     const body = document.createElement('div'); body.className='card-body';
     body.innerHTML = `
       <h3 class="card-title">${it.title}</h3>
       ${it.desc ? `<p class="card-desc">${it.desc}</p>` : ''}
       <div class="domain">🌐 ${it.domain}</div>
       <div class="meta">
-        <span class="tag">${it.category}</span>
-        <span>${fmtDate(it.createdAt)}</span>
-        <span class="clicks">👁 ${it.clicks}</span>
-      </div>
-    `;
+        <span class="tag">${it.category}</span><span>${fmtDate(it.createdAt)}</span><span class="clicks">👁 ${it.clicks}</span>
+      </div>`;
     card.appendChild(body);
 
-    // 操作
     const actions = document.createElement('div'); actions.className='card-actions';
     const aOpen = document.createElement('a');
-    aOpen.className = 'btn btn-primary'; aOpen.textContent = '打开'; aOpen.href = it.url; aOpen.target = '_blank';
-    aOpen.onclick = () => {
-      it.clicks++;
-      card.querySelector('.clicks').textContent = `👁 ${it.clicks}`;
-      fetch(`/api/resources/${it.id}/click`, {method:'POST'});
-    };
+    aOpen.className = 'btn btn-primary'; aOpen.textContent = '直接打开'; aOpen.href = it.url; aOpen.target = '_blank';
+    aOpen.onclick = (e) => { e.stopPropagation(); it.clicks++; card.querySelector('.clicks').textContent = `👁 ${it.clicks}`; fetch(`/api/resources/${it.id}/click`, {method:'POST'}); };
     
-    const btnCopy = document.createElement('button');
-    btnCopy.className = 'btn btn-ghost'; btnCopy.textContent = '复制';
-    btnCopy.onclick = async () => {
-      try { await navigator.clipboard.writeText(it.url); btnCopy.textContent = '已复制!'; setTimeout(()=>btnCopy.textContent='复制', 2000); } catch {}
-    };
+    const btnDetail = document.createElement('button');
+    btnDetail.className = 'btn btn-ghost'; btnDetail.textContent = '详情/评论';
+    btnDetail.onclick = (e) => { e.stopPropagation(); openDetail(it); };
 
-    actions.appendChild(aOpen);
-    actions.appendChild(btnCopy);
-    card.appendChild(actions);
-    grid.appendChild(card);
+    actions.appendChild(aOpen); actions.appendChild(btnDetail); card.appendChild(actions); grid.appendChild(card);
   });
-  
   countEl.textContent = `共 ${list.length} 个链接`;
 }
 
-searchInput.addEventListener('input', e => { query = e.target.value; render(); });
+function checkCooldown() {
+  const lastTime = Number(localStorage.getItem('last_comment_time') || 0);
+  const remainMs = COOLDOWN_MS - (Date.now() - lastTime);
+  if (remainMs > 0) {
+    const remainMin = Math.ceil(remainMs / 60000);
+    $('submitBtn').disabled = true;
+    $('submitBtn').textContent = `冷却中（剩 ${remainMin} 分钟）`;
+    $('cContent').disabled = true;
+    $('cMsg').style.color = '#ff9f43';
+    $('cMsg').textContent = '您刚刚发表过评论，请等待 1 小时';
+    clearTimeout(cooldownTimer);
+    cooldownTimer = setTimeout(checkCooldown, Math.min(remainMs, 60000));
+  } else {
+    $('submitBtn').disabled = false;
+    $('submitBtn').textContent = '提交评论';
+    $('cContent').disabled = false;
+    $('cMsg').textContent = '';
+  }
+}
 
-(async function init(){
+async function openDetail(it) {
+  currentDetailId = it.id;
+  $('dtTitle').textContent = it.title; $('dtDesc').textContent = it.desc || '暂无简介'; $('dtLink').href = it.url;
+  $('cName').value = myNickname;
+
+  const thumb = $('dtThumb');
+  if(it.image) thumb.innerHTML = `<img src="${it.image}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;">`; else thumb.textContent = (CAT_ICON[it.category] || '🔗');
+
+  $('cContent').value = ''; $('commentList').innerHTML = '<p style="color:var(--muted);font-size:13px;">加载评论中...</p>';
+  detailModal.hidden = false; checkCooldown();
+
   try {
-    const res = await fetch('/api/resources');
-    items = await res.json();
-  } catch(e) { console.error(e); }
-  renderChips(); render();
-})();
+    const res = await fetch(`/api/resources/${it.id}/comments`);
+    const list = await res.json();
+    $('cCount').textContent = list.length;
+    if(list.length === 0) $('commentList').innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;padding:10px 0;">还没有评论，快来抢沙发吧~</p>';
+    else $('commentList').innerHTML = list.map(c => `
+      <div class="comment-item">
+        <div class="c-head"><span class="c-name">👤 ${c.nickname}</span><span class="c-time">${fmtTime(c.createdAt)}</span></div>
+        <div class="c-content">${c.content}</div>
+      </div>`).join('');
+  } catch(e) { $('commentList').innerHTML = '<p style="color:#ff5252;font-size:13px;">评论加载失败</p>'; }
+}
+
+function closeDetail() { detailModal.hidden = true; currentDetailId = null; clearTimeout(cooldownTimer); }
+function recordClick() {
+  if(!currentDetailId) return;
+  fetch(`/api/resources/${currentDetailId}/click`, {method:'POST'});
+  const it = items.find(x => x.id === currentDetailId); if(it) it.clicks++; render();
+}
+
+async function submitComment() {
+  if(!currentDetailId) return;
+  const content = $('cContent').value.trim();
+  if(!content) return $('cMsg').textContent = '请填写评论内容';
+  $('cMsg').style.color = '#ff9f43'; $('cMsg').textContent = '提交中...';
+  try {
+    const res = await fetch(`/api/resources/${currentDetailId}/comments`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nickname: myNickname, content })
+    });
+    const data = await res.json(); if(!res.ok) throw new Error(data.error || '失败');
+    localStorage.setItem('last_comment_time', Date.now().toString());
+    $('cMsg').style.color = '#4ade80'; $('cMsg').textContent = '✅ 评论已提交！等待管理员审核。';
+    $('cContent').value = ''; checkCooldown();
+  } catch(e) { $('cMsg').style.color = '#ff5252'; $('cMsg').textContent = e.message; }
+}
+
+searchInput.addEventListener('input', e => { query = e.target.value; render(); });
+init();
 </script>
 </body>
 </html>
