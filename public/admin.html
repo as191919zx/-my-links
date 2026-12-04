@@ -17,81 +17,89 @@
   input:focus,select:focus,textarea:focus{border-color:var(--accent)}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
   .btn{height:40px;padding:0 20px;border-radius:8px;cursor:pointer;font-size:14px;border:none;font-weight:600;transition:all .15s}
-  .btn-primary{background:var(--accent);color:#fff;width:100%}.btn-primary:hover{background:#6b9dff}
+  .btn-primary{background:var(--accent);color:#fff;width:100%}
+  .btn-primary:hover{background:#6b9dff}
   .btn-danger{background:rgba(239,68,68,.15);color:#ff8080;border:1px solid rgba(239,68,68,.3);padding:0 12px;height:32px;font-size:12px;border-radius:6px;cursor:pointer}
+  .btn-danger:hover{background:rgba(239,68,68,.3)}
   .btn-edit{background:rgba(79,140,255,.15);color:#6b9dff;border:1px solid rgba(79,140,255,.3);padding:0 12px;height:32px;font-size:12px;border-radius:6px;cursor:pointer;margin-right:8px}
-  .btn-success{background:rgba(74,222,128,.15);color:#4ade80;border:1px solid rgba(74,222,128,.3);padding:0 12px;height:32px;font-size:12px;border-radius:6px;cursor:pointer;margin-right:8px}
+  .btn-edit:hover{background:rgba(79,140,255,.3)}
   .btn-small{height:28px;padding:0 10px;font-size:12px;font-weight:normal;background:#2a313d;color:#fff;border:1px solid #3b4351;border-radius:6px;cursor:pointer;margin-left:8px}
-  .list-item{display:flex;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px;}
+  .btn-small:hover{background:#3b4351}
+  .list-item{display:flex;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid var(--border)}
   .list-item:last-child{border-bottom:none}
   .item-info{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
   .item-info img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:#1b2230}
   .item-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;display:flex;align-items:center;gap:6px}
   #loginView,#adminView{display:none}
+  .cancel-edit{font-size:12px;color:#ff8080;cursor:pointer;text-decoration:underline;font-weight:normal}
+  .cancel-edit:hover{color:#ff5252}
   .pin-badge{background:#ff9f43;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;font-weight:bold}
-  .comment-box{background:#1c2129;border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px}
-  .comment-box .c-meta{font-size:12px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;}
-  .comment-box .c-resource{color:var(--accent);font-weight:500;}
-  .comment-box .c-body{font-size:14px;margin-bottom:12px;line-height:1.4;}
-  .comment-box .c-actions{text-align:right;}
-  .badge-pending{background:#ff9f43;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;font-weight:bold;margin-left:8px;}
 </style>
 </head>
 <body>
 
 <div class="container">
-  <div style="text-align: right; margin-bottom: 12px;"><a href="/" style="color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 500;">🔙 返回前台首页</a></div>
-
+  <!-- 登录模块 -->
   <div class="card" id="loginView">
     <h2>🔐 管理员登录</h2>
-    <div class="form-group"><label>请输入管理密码</label><input type="password" id="pwd" placeholder="输入密码" onkeydown="if(event.key==='Enter') login()" /></div>
+    <div class="form-group">
+      <label>请输入管理密码</label>
+      <input type="password" id="pwd" placeholder="输入密码" onkeydown="if(event.key==='Enter') login()" />
+    </div>
     <button class="btn btn-primary" onclick="login()">进入后台</button>
     <p id="loginErr" style="color:#ff8080;font-size:13px;margin-top:10px"></p>
   </div>
 
+  <!-- 管理模块 -->
   <div id="adminView">
-    <!-- 公告系统 -->
-    <div class="card">
-      <h2>📢 系统公告</h2>
-      <div class="form-group">
-        <textarea id="annInput" rows="3" placeholder="输入公告内容，留空则前端不显示公告按钮..."></textarea>
-      </div>
-      <button class="btn btn-primary" onclick="saveAnnouncement()" style="width:120px;margin-left:auto;display:block;">保存公告</button>
-      <p id="annMsg" style="color:#4ade80;font-size:13px;margin-top:10px;text-align:right;"></p>
-    </div>
-
-    <!-- 用户管理 -->
-    <div class="card">
-      <h2>👥 用户管理</h2>
-      <div id="userListBox"></div>
-    </div>
-
-    <!-- 评论审核 -->
-    <div class="card">
-      <h2><span>💬 待审核评论 (<span id="pendingCount">0</span>)</span><button class="btn-small" onclick="loadComments()">刷新</button></h2>
-      <div id="commentListBox"><p style="color:var(--muted);font-size:13px;">暂无待审核评论</p></div>
-    </div>
-
-    <!-- 资源管理 -->
     <div class="card" id="formCard">
-      <h2><span id="formTitle">➕ 添加新资源</span><span id="cancelEditBtn" style="font-size:12px;color:#ff8080;cursor:pointer;text-decoration:underline;display:none" onclick="resetForm()">取消编辑</span></h2>
-      <div class="form-group"><label>链接地址（必填）</label><input id="url" type="url" placeholder="https://..." /></div>
+      <h2>
+        <span id="formTitle">➕ 添加新资源</span>
+        <span id="cancelEditBtn" class="cancel-edit" style="display:none" onclick="resetForm()">取消编辑</span>
+      </h2>
+      <div class="form-group">
+        <label>链接地址（必填）</label>
+        <input id="url" type="url" placeholder="https://..." />
+      </div>
       <div class="row">
-        <div class="form-group"><label>标题（必填）</label><input id="title" type="text" placeholder="给资源起个名字" /></div>
-        <div class="form-group"><label>分类</label><select id="category"><option>文档</option><option>工具</option><option>教程</option><option>视频</option><option>代码</option><option>资讯</option><option>其他</option></select></div>
+        <div class="form-group">
+          <label>标题（必填）</label>
+          <input id="title" type="text" placeholder="给资源起个名字" />
+        </div>
+        <div class="form-group">
+          <label>分类</label>
+          <select id="category">
+            <option>文档</option><option>工具</option><option>教程</option>
+            <option>视频</option><option>代码</option><option>资讯</option><option>其他</option>
+          </select>
+        </div>
       </div>
-      <div class="form-group"><label>封面图片（不改则留空）</label><input type="file" id="image" accept="image/*" style="padding:8px" /></div>
-      <div class="form-group"><label>简介（可选）</label><textarea id="desc" rows="2" placeholder="一句话简介..."></textarea></div>
+      <div class="form-group">
+        <label>封面图片（不改则留空）</label>
+        <input type="file" id="image" accept="image/*" style="padding:8px" />
+      </div>
+      <div class="form-group">
+        <label>简介（可选）</label>
+        <textarea id="desc" rows="2" placeholder="一句话简介..."></textarea>
+      </div>
+      
       <div class="form-group" style="flex-direction:row;align-items:center;gap:8px;margin-bottom:20px;">
-        <input type="checkbox" id="isPinned" style="width:18px;height:18px;cursor:pointer;accent-color:var(--accent);" /><label for="isPinned" style="cursor:pointer;font-size:14px;color:var(--text)">📌 置顶此资源</label>
+        <input type="checkbox" id="isPinned" style="width:18px;height:18px;cursor:pointer;accent-color:var(--accent);" />
+        <label for="isPinned" style="cursor:pointer;font-size:14px;color:var(--text)">📌 置顶此资源</label>
       </div>
+
       <button class="btn btn-primary" id="submitBtn" onclick="submitData()">发布资源</button>
       <p id="uploadMsg" style="color:var(--accent);font-size:13px;margin-top:10px"></p>
     </div>
 
     <div class="card">
-      <h2><span>📦 现有资源 (<span id="totalCount">0</span>)</span>
-        <div><button class="btn-small" onclick="exportData()">⬇️ 导出备份</button><button class="btn-small" onclick="document.getElementById('importFile').click()">⬆️ 导入恢复</button><input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" /></div>
+      <h2>
+        <span>📦 现有资源 (<span id="totalCount">0</span>)</span>
+        <div>
+          <button class="btn-small" onclick="exportData()">⬇️ 导出备份</button>
+          <button class="btn-small" onclick="document.getElementById('importFile').click()">⬆️ 导入恢复</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+        </div>
       </h2>
       <div id="listBox"></div>
     </div>
@@ -104,192 +112,193 @@ let editingId = null;
 let currentList = [];
 
 const $ = id => document.getElementById(id);
-const fmtTime = ts => new Date(ts).toLocaleString();
 
 function showView() {
   $('loginView').style.display = token ? 'none' : 'block';
   $('adminView').style.display = token ? 'block' : 'none';
-  if (token) { loadAll(); }
+  if (token) loadList();
 }
 
 async function login() {
+  const pwd = $('pwd').value;
+  if (!pwd) return;
   try {
-    const res = await fetch('/api/admin/login', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ password: $('pwd').value }) });
-    const data = await res.json(); if (!res.ok) throw new Error(data.error);
-    token = data.token; sessionStorage.setItem('admin_token', token); showView();
-  } catch (e) { $('loginErr').textContent = e.message; }
-}
-
-async function loadAll() {
-  loadList(); loadComments(); loadUsers(); loadAnnouncement();
-}
-
-// === 公告系统 ===
-async function loadAnnouncement() {
-  const res = await fetch('/api/announcement');
-  const cfg = await res.json();
-  $('annInput').value = cfg.announcement || '';
-}
-async function saveAnnouncement() {
-  try {
-    await fetch('/api/admin/announcement', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ text: $('annInput').value.trim() })
+    const res = await fetch('/api/admin/login', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ password: pwd })
     });
-    $('annMsg').textContent = '✅ 公告已保存！';
-    setTimeout(() => $('annMsg').textContent = '', 2000);
-  } catch(e) { alert('保存失败'); }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    token = data.token;
+    sessionStorage.setItem('admin_token', token);
+    showView();
+  } catch (e) {
+    $('loginErr').textContent = e.message;
+  }
 }
 
-// === 用户管理 ===
-async function loadUsers() {
-  const res = await fetch('/api/admin/users', { headers: { 'Authorization': 'Bearer ' + token } });
-  const list = await res.json();
-  $('userListBox').innerHTML = '';
-  if(list.length === 0) return $('userListBox').innerHTML = '<p style="color:var(--muted);font-size:13px;">暂无用户</p>';
-
-  list.forEach(u => {
+async function loadList() {
+  const res = await fetch('/api/resources');
+  currentList = await res.json();
+  $('totalCount').textContent = currentList.length;
+  $('listBox').innerHTML = '';
+  
+  currentList.forEach(it => {
     const div = document.createElement('div');
     div.className = 'list-item';
-    let pendingHtml = u.pendingName ? `<span class="badge-pending">申请改名为：${u.pendingName}</span>` : '';
-    let actionsHtml = '';
-    if (u.pendingName) {
-      actionsHtml += `<button class="btn-success" onclick="approveName('${u.id}')">同意改名</button><button class="btn-danger" onclick="rejectName('${u.id}')">拒绝</button>`;
-    }
-    actionsHtml += `<button class="btn-edit" onclick="directChangeName('${u.id}', '${u.nickname}')">直接改名</button><button class="btn-danger" onclick="delUser('${u.id}')">删除</button>`;
-
     div.innerHTML = `
       <div class="item-info">
-        <div style="font-size:24px;">👤</div>
-        <div class="item-text">
-          <strong>${u.nickname}</strong> ${pendingHtml}
-        </div>
-      </div>
-      <div>${actionsHtml}</div>
-    `;
-    $('userListBox').appendChild(div);
-  });
-}
-
-async function approveName(id) {
-  await fetch(`/api/admin/users/${id}/approve-name`, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token } });
-  loadUsers();
-}
-async function rejectName(id) {
-  await fetch(`/api/admin/users/${id}/reject-name`, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token } });
-  loadUsers();
-}
-async function directChangeName(id, oldName) {
-  const newName = prompt('请输入新昵称（必须是5个字，无违禁词）：', oldName);
-  if(!newName || newName.trim().length !== 5) return alert('必须是5个字');
-  await fetch(`/api/admin/users/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ nickname: newName.trim() }) });
-  loadUsers();
-}
-async function delUser(id) {
-  if(!confirm('确定删除该用户吗？')) return;
-  await fetch(`/api/admin/users/${id}`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
-  loadUsers();
-}
-
-// === 评论审核 ===
-async function loadComments() {
-  try {
-    const res = await fetch('/api/admin/comments/pending', { headers: { 'Authorization': 'Bearer ' + token } });
-    const pending = await res.json();
-    $('pendingCount').textContent = pending.length;
-    if(pending.length === 0) return $('commentListBox').innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;">暂无待审核评论</p>';
-    $('commentListBox').innerHTML = pending.map(c => `
-      <div class="comment-box">
-        <div class="c-meta"><span>👤 ${c.nickname}</span><span>${fmtTime(c.createdAt)}</span></div>
-        <div class="c-body">${c.content}</div>
-        <div class="c-meta" style="margin-bottom:8px;"><span>关联资源：<span class="c-resource">${c.resourceTitle}</span></span></div>
-        <div class="c-actions"><button class="btn-edit" onclick="approveComment('${c.id}')">✅ 审核通过</button><button class="btn-danger" onclick="deleteComment('${c.id}')">❌ 拒绝并删除</button></div>
-      </div>`).join('');
-  } catch(e) {}
-}
-async function approveComment(id) {
-  await fetch(`/api/admin/comments/${id}/approve`, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token } });
-  loadComments();
-}
-async function deleteComment(id) {
-  if(!confirm('确定要删除该评论吗？')) return;
-  await fetch(`/api/admin/comments/${id}`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
-  loadComments();
-}
-
-// === 资源管理 ===
-async function loadList() {
-  const res = await fetch('/api/resources'); currentList = await res.json();
-  $('totalCount').textContent = currentList.length;
-  $('listBox').innerHTML = currentList.map(it => `
-    <div class="list-item">
-      <div class="item-info">
         ${it.image ? `<img src="${it.image}">` : `<div style="width:40px;text-align:center;font-size:20px">🔗</div>`}
-        <div class="item-text">${it.isPinned ? `<span class="pin-badge">置顶</span>` : ''}${it.title}</div>
+        <div class="item-text">
+          ${it.isPinned ? `<span class="pin-badge">置顶</span>` : ''}
+          ${it.title}
+        </div>
       </div>
       <div>
         <button class="btn-edit" onclick="editItem('${it.id}')">修改</button>
         <button class="btn-danger" onclick="del('${it.id}')">删除</button>
       </div>
-    </div>`).join('');
+    `;
+    $('listBox').appendChild(div);
+  });
 }
 
+// 导出功能
 function exportData() {
-  if (currentList.length === 0) return alert('当前没有数据');
-  const blob = new Blob([JSON.stringify(currentList, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `backup.json`; a.click();
+  if (currentList.length === 0) return alert('当前没有数据可导出');
+  const dataStr = JSON.stringify(currentList, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `resources_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
+// 导入功能
 async function importData(e) {
-  const file = e.target.files[0]; if (!file || !confirm('导入将覆盖现有数据，确定吗？')) return e.target.value = '';
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!confirm('⚠️ 警告：导入将覆盖当前所有数据！确定继续吗？')) {
+    e.target.value = '';
+    return;
+  }
+
   const reader = new FileReader();
   reader.onload = async (event) => {
     try {
       const data = JSON.parse(event.target.result);
-      const res = await fetch('/api/admin/import', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ data }) });
-      if (!res.ok) throw new Error('导入失败');
-      alert('导入成功'); loadList();
-    } catch (err) { alert(err.message); }
-    e.target.value = '';
+      if (!Array.isArray(data)) throw new Error('文件格式错误，应为 JSON 数组');
+
+      const res = await fetch('/api/admin/import', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ data })
+      });
+      
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || '导入失败');
+
+      alert(`✅ 导入成功！共恢复了 ${result.count} 条数据。`);
+      loadList(); // 刷新列表
+    } catch (err) {
+      alert('❌ 导入失败：' + err.message);
+    }
+    e.target.value = ''; // 清空 input
   };
   reader.readAsText(file);
 }
 
 function editItem(id) {
-  const it = currentList.find(x => x.id === id); if (!it) return;
-  editingId = id; $('formTitle').textContent = '✏️ 修改资源'; $('cancelEditBtn').style.display = 'inline'; $('submitBtn').textContent = '保存修改';
-  $('url').value = it.url; $('title').value = it.title; $('category').value = it.category;
-  $('desc').value = it.desc || ''; $('image').value = ''; $('isPinned').checked = it.isPinned || false;
+  const it = currentList.find(x => x.id === id);
+  if (!it) return;
+
+  editingId = id;
+  $('formTitle').textContent = '✏️ 修改资源';
+  $('cancelEditBtn').style.display = 'inline';
+  $('submitBtn').textContent = '保存修改';
+  
+  $('url').value = it.url;
+  $('title').value = it.title;
+  $('category').value = it.category;
+  $('desc').value = it.desc || '';
+  $('image').value = ''; 
+  $('isPinned').checked = it.isPinned || false;
+  
   $('formCard').scrollIntoView({ behavior: 'smooth' });
 }
 
 function resetForm() {
-  editingId = null; $('formTitle').textContent = '➕ 添加新资源'; $('cancelEditBtn').style.display = 'none'; $('submitBtn').textContent = '发布资源';
-  $('url').value = ''; $('title').value = ''; $('desc').value = ''; $('image').value = ''; $('category').value = '文档'; $('isPinned').checked = false; $('uploadMsg').textContent = '';
+  editingId = null;
+  $('formTitle').textContent = '➕ 添加新资源';
+  $('cancelEditBtn').style.display = 'none';
+  $('submitBtn').textContent = '发布资源';
+  
+  $('url').value = ''; 
+  $('title').value = ''; 
+  $('desc').value = ''; 
+  $('image').value = '';
+  $('category').value = '文档';
+  $('isPinned').checked = false;
+  $('uploadMsg').textContent = '';
 }
 
 async function submitData() {
-  if (!$('url').value.trim() || !$('title').value.trim()) return $('uploadMsg').textContent = '请填写必填项';
-  $('submitBtn').disabled = true; $('uploadMsg').textContent = '处理中...';
+  const url = $('url').value.trim();
+  const title = $('title').value.trim();
+  if (!url || !title) return $('uploadMsg').textContent = '请填写链接和标题';
+
+  $('submitBtn').disabled = true;
+  $('uploadMsg').textContent = editingId ? '保存中...' : '发布中...';
+
   const fd = new FormData();
-  fd.append('url', $('url').value.trim()); fd.append('title', $('title').value.trim());
-  fd.append('category', $('category').value); fd.append('desc', $('desc').value.trim());
+  fd.append('url', url);
+  fd.append('title', title);
+  fd.append('category', $('category').value);
+  fd.append('desc', $('desc').value.trim());
   fd.append('isPinned', $('isPinned').checked ? 'true' : 'false');
   if ($('image').files[0]) fd.append('image', $('image').files[0]);
 
   const apiUrl = editingId ? `/api/resources/${editingId}` : '/api/resources';
   const method = editingId ? 'PUT' : 'POST';
+
   try {
-    const res = await fetch(apiUrl, { method, headers: { 'Authorization': 'Bearer ' + token }, body: fd });
-    if (!res.ok) throw new Error('操作失败');
-    $('uploadMsg').textContent = '✅ 成功！'; resetForm(); setTimeout(() => $('uploadMsg').textContent = '', 3000); loadList();
-  } catch (e) { $('uploadMsg').textContent = e.message; } finally { $('submitBtn').disabled = false; }
+    const res = await fetch(apiUrl, {
+      method: method,
+      headers: { 'Authorization': 'Bearer ' + token },
+      body: fd
+    });
+    
+    if (!res.ok) {
+      if (res.status === 401) { token = ''; sessionStorage.removeItem('admin_token'); showView(); }
+      throw new Error('操作失败，请检查格式');
+    }
+    
+    $('uploadMsg').textContent = editingId ? '✅ 修改成功！' : '✅ 发布成功！';
+    resetForm();
+    setTimeout(() => $('uploadMsg').textContent = '', 3000);
+    loadList();
+  } catch (e) {
+    $('uploadMsg').textContent = e.message;
+  } finally {
+    $('submitBtn').disabled = false;
+  }
 }
 
 async function del(id) {
-  if (!confirm('确定删除该资源吗？')) return;
-  await fetch('/api/resources/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
-  if (editingId === id) resetForm(); loadList();
+  if (!confirm('确定要删除吗？')) return;
+  try {
+    await fetch('/api/resources/' + id, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (editingId === id) resetForm();
+    loadList();
+  } catch (e) { alert('删除失败'); }
 }
 
 showView();
