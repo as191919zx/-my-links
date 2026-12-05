@@ -26,7 +26,7 @@
   
   .topbar{
     position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
-    padding:14px 28px;background:rgba(14, 17, 22, 0.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);
+    padding:14px 28px;background:rgba(14, 17, 22, 0.6);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);
   }
   
   .brand{display:flex;align-items:center;gap:12px}
@@ -48,7 +48,7 @@
   .card{
     background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
     display:flex;align-items:center;gap:14px;padding:14px;transition:transform .18s;position:relative;text-decoration:none;color:inherit;
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(0,0,0,0.3);
+    backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(0,0,0,0.3);
   }
   .card:hover{transform:translateY(-3px);border-color:rgba(79,140,255,.6);box-shadow:0 12px 40px rgba(0,0,0,0.5)}
   
@@ -68,11 +68,47 @@
   
   /* ====== 公告弹窗样式 ====== */
   .modal{position:fixed;inset:0;z-index:1000;background:rgba(6,8,12,.8);backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px}
-  .ann-card{background:var(--panel-2);border:1px solid var(--border);border-radius:20px;padding:24px;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.6);backdrop-filter:blur(20px)}
+  
+  .ann-card{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:24px;
+    width:100%;
+    max-width:500px;
+    max-height:85vh;
+    overflow-y:auto;
+    position:relative;
+    box-shadow:0 20px 60px rgba(0,0,0,0.6);
+    backdrop-filter:blur(20px);
+    
+    /* 背景图设置 */
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  
+  /* 针对背景图加一层遮罩保证文字清晰 */
+  .ann-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 17, 22, 0.6);
+    border-radius: 20px;
+    z-index: 1;
+  }
+  
+  .ann-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+  }
+
   .ann-text{font-size:15px;line-height:1.6;white-space:pre-wrap;margin-bottom:20px}
   .ann-images{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}
-  .ann-images img{width:100%;border-radius:12px;object-fit:cover}
-  .ann-btn{width:100%;height:42px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer}
+  .ann-images img{width:100%;border-radius:12px;object-fit:contain;background:rgba(0,0,0,0.3)}
+  .ann-btn{width:100%;height:42px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -93,11 +129,13 @@
 
 <!-- 公告弹窗 -->
 <div class="modal" id="annModal" hidden>
-  <div class="ann-card">
-    <h3 style="margin-top:0;margin-bottom:16px;font-size:20px;color:var(--accent);">📢 系统公告</h3>
-    <div class="ann-text" id="annText"></div>
-    <div class="ann-images" id="annImages"></div>
-    <button class="ann-btn" onclick="document.getElementById('annModal').hidden=true">知道了</button>
+  <div class="ann-card" id="annCard">
+    <div class="ann-content">
+      <h3 style="margin-top:0;margin-bottom:16px;font-size:20px;color:var(--accent);">📢 系统公告</h3>
+      <div class="ann-text" id="annText"></div>
+      <div class="ann-images" id="annImages"></div>
+      <button class="ann-btn" onclick="document.getElementById('annModal').hidden=true">知道了</button>
+    </div>
   </div>
 </div>
 
@@ -168,20 +206,26 @@ searchInput.addEventListener('input', e => { query = e.target.value; render(); }
 
 (async function init(){
   try {
-    // 1. 获取公告和自定义标签
     const cfgRes = await fetch('/api/config');
     const cfg = await cfgRes.json();
     CATEGORIES = cfg.categories;
 
     if (cfg.announcement && cfg.announcement.enabled) {
       $('annText').textContent = cfg.announcement.text;
-      if (cfg.announcement.images && cfg.announcement.images.length > 0) {
-        $('annImages').innerHTML = cfg.announcement.images.map(src => `<img src="${src}">`).join('');
+      
+      // 设置背景图
+      if (cfg.announcement.bgImage) {
+        $('annCard').style.backgroundImage = `url(${cfg.announcement.bgImage})`;
       }
+
+      // 设置内容多图
+      if (cfg.announcement.contentImages && cfg.announcement.contentImages.length > 0) {
+        $('annImages').innerHTML = cfg.announcement.contentImages.map(src => `<img src="${src}">`).join('');
+      }
+      
       $('annModal').hidden = false;
     }
 
-    // 2. 获取资源
     const res = await fetch('/api/resources');
     items = await res.json();
   } catch(e) { console.error(e); }
