@@ -140,48 +140,51 @@ async function login() {
   } catch (e) { $('loginErr').textContent = e.message; }
 }
 
-// === 加载配置（公告和标签） ===
 async function loadConfig() {
   const res = await fetch('/api/config');
   const cfg = await res.json();
   
-  // 公告状态
   $('annEnabled').checked = cfg.announcement.enabled;
   $('annText').value = cfg.announcement.text || '';
   
-  // 标签
   currentTags = cfg.categories.filter(c => c !== '全部');
   $('tagsInput').value = currentTags.join(',');
-  
-  // 填充下拉框
   $('category').innerHTML = currentTags.map(t => `<option value="${t}">${t}</option>`).join('');
 }
 
-// === 保存公告 ===
 async function saveAnnouncement() {
   $('annMsg').textContent = '保存中...';
   const fd = new FormData();
   fd.append('enabled', $('annEnabled').checked ? 'true' : 'false');
   fd.append('text', $('annText').value.trim());
-  if($('clearAnnImages').checked) fd.append('clearImages', 'true');
   
-  const files = $('annImages').files;
-  for(let i=0; i<files.length; i++){
-    fd.append('images', files[i]);
+  // 背景单图处理
+  if ($('annBgImage').files[0]) {
+    fd.append('bgImage', $('annBgImage').files[0]);
+  } else if ($('clearAnnBg').checked) {
+    fd.append('clearBg', 'true');
   }
-  
+
+  // 内容多图处理
+  const contentFiles = $('annContentImages').files;
+  for(let i=0; i<contentFiles.length; i++){
+    fd.append('contentImages', contentFiles[i]);
+  }
+  if ($('clearAnnContent').checked) fd.append('clearContent', 'true');
+  if ($('appendAnnContent').checked) fd.append('appendContent', 'true');
+
   try {
     const res = await fetch('/api/admin/announcement', {
       method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: fd
     });
     if (!res.ok) throw new Error('失败');
     $('annMsg').textContent = '✅ 公告已保存！';
-    $('annImages').value = ''; $('clearAnnImages').checked = false;
+    $('annBgImage').value = ''; $('annContentImages').value = '';
+    $('clearAnnBg').checked = false; $('clearAnnContent').checked = false; $('appendAnnContent').checked = false;
     setTimeout(() => $('annMsg').textContent = '', 2000);
   } catch (e) { $('annMsg').textContent = '❌ 保存失败'; }
 }
 
-// === 保存标签 ===
 async function saveTags() {
   $('tagsMsg').textContent = '保存中...';
   const arr = $('tagsInput').value.split(',').map(s=>s.trim()).filter(s=>s);
@@ -196,7 +199,6 @@ async function saveTags() {
   } catch (e) { $('tagsMsg').textContent = '❌ 保存失败'; }
 }
 
-// === 资源管理 ===
 async function loadList() {
   const res = await fetch('/api/resources'); currentList = await res.json();
   $('totalCount').textContent = currentList.length;
