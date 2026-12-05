@@ -13,18 +13,22 @@ const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const TAGS_FILE = path.join(DATA_DIR, 'tags.json');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
-let resources = [], config = { announcement: { enabled: false, text: '', images: [] } }, tags = [];
+let resources = [], config = { announcement: { enabled: false, text: '', bgImage: null, contentImages: [] } }, tags = [];
 try { resources = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch { resources = []; }
 try { config = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch { }
 try { tags = JSON.parse(fs.readFileSync(TAGS_FILE, 'utf8')); } catch { tags = ['文档', '工具', '教程', '视频', '代码', '资讯', '其他']; }
 
-if (!config.announcement) config.announcement = { enabled: false, text: '', images: [] };
+if (!config.announcement) config.announcement = { enabled: false, text: '', bgImage: null, contentImages: [] };
+// 兼容老数据
+if (config.announcement.images && !config.announcement.contentImages) {
+  config.announcement.contentImages = config.announcement.images;
+  delete config.announcement.images;
+}
 
 const saveRes = () => fs.writeFileSync(DATA_FILE, JSON.stringify(resources, null, 2));
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
 const saveTags = () => fs.writeFileSync(TAGS_FILE, JSON.stringify(tags, null, 2));
 
-// 图片上传配置（支持多图）
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     const dir = path.join(DATA_DIR, 'uploads');
@@ -38,7 +42,6 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
 
-// 鉴权
 const tokens = new Set();
 function requireAuth(req, res, next) {
   const h = req.headers.authorization || '';
@@ -61,12 +64,46 @@ app.post('/api/admin/login', (req, res) => {
   } else res.status(401).json({ error: '密码错误' });
 });
 
-// 获取前端基础配置（公告和分类）
 app.get('/api/config', (req, res) => {
   res.json({ announcement: config.announcement, categories: ['全部', ...tags] });
 });
 
-// 资源相关
+// 公告设置（处理背景单图和多内容图）
+app.post('/api/admin/announcement', requireAuth, upload.fields([
+  { name: 'bgImage', maxCount: 1 },
+  { name: 'contentImages', maxCount: 10 }
+]), (req, res) => {
+  config.announcement.enabled = req.body.enabled === 'true';
+  config.announcement.text = req.body.text || '';
+
+  // 背景图处理
+  if (req.files['bgImage']) {
+    config.announcement.bgImage = `/api/images/${req.files['bgImage'][0].filename}`;
+  } else if (req.body.clearBg === 'true') {
+    config.announcement.bgImage = null;
+  }
+
+  // 内容图处理
+  if (req.files['contentImages']) {
+    const newImgs = req.files['contentImages'].map(f => `/api/images/${f.filename}`);
+    if (req.body.appendContent === 'true' && config.announcement.contentImages) {
+      config.announcement.contentImages.push(...newImgs);
+    } else {
+      config.announcement.contentImages = newImgs;
+    }
+  } else if (req.body.clearContent === 'true') {
+    config.announcement.contentImages = [];
+  }
+
+  saveConfig(); res.json({ ok: true });
+});
+
+app.post('/api/admin/tags', requireAuth, (req, res) => {
+  tags = req.body.tags || [];
+  saveTags(); res.json({ ok: true });
+});
+
+// 资源接口
 app.get('/api/resources', (req, res) => {
   res.json(resources.slice().sort((a, b) => {
     if (a.isPinned && !b.isPinned) return -1;
@@ -112,25 +149,6 @@ app.post('/api/resources/:id/click', (req, res) => {
   res.json({ ok: true });
 });
 
-// 后台：公告设置
-app.post('/api/admin/announcement', requireAuth, upload.array('images', 5), (req, res) => {
-  config.announcement.enabled = req.body.enabled === 'true';
-  config.announcement.text = req.body.text || '';
-  if (req.files && req.files.length > 0) {
-    config.announcement.images = req.files.map(f => `/api/images/${f.filename}`);
-  } else if (req.body.clearImages === 'true') {
-    config.announcement.images = []; // 如果需要清除旧图
-  }
-  saveConfig(); res.json({ ok: true });
-});
-
-// 后台：标签管理
-app.post('/api/admin/tags', requireAuth, (req, res) => {
-  tags = req.body.tags || [];
-  saveTags(); res.json({ ok: true });
-});
-
-// 后台：导入备份
 app.post('/api/admin/import', requireAuth, (req, res) => {
   if (!Array.isArray(req.body.data)) return res.status(400).json({ error: '格式错误' });
   resources = req.body.data; saveRes(); res.json({ ok: true, count: resources.length });
