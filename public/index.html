@@ -3,12 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>资源链接社区</title>
+<title>资源链接</title>
 <style>
   *{box-sizing:border-box}
   :root{
     --bg:#0e1116;
-    /* 卡片背景改为半透明深色 */
     --panel:rgba(22, 26, 34, 0.75); 
     --panel-2:rgba(28, 33, 41, 0.85);
     --border:rgba(42, 49, 61, 0.6);
@@ -24,7 +23,6 @@
     min-height:100vh;
     margin:0;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-    /* 这里换成你的图片路径 */
     background-image: url('/bg.jpg'); 
     background-size: cover;
     background-position: center;
@@ -36,7 +34,7 @@
     position:sticky;top:0;z-index:50;
     display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
     padding:14px 28px;
-    background:rgba(14, 17, 22, 0.6); /* 顶栏半透明 */
+    background:rgba(14, 17, 22, 0.6);
     backdrop-filter:blur(12px);
     -webkit-backdrop-filter:blur(12px);
     border-bottom:1px solid var(--border);
@@ -54,10 +52,7 @@
   }
   .search input{background:none;border:none;outline:none;color:var(--text);font-size:14px;width:180px}
   
-  .btn{height:38px;padding:0 16px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:500;border:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:all .15s;text-decoration:none}
-  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(79,140,255,.4)}.btn-primary:hover{background:#6b9dff}
   main{max-width:1240px;margin:0 auto;padding:24px 28px 80px}
-  
   .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
   .chips{display:flex;gap:8px;flex-wrap:wrap}
   .chip{
@@ -68,30 +63,101 @@
   .chip.active{background:rgba(79,140,255,.3);color:#fff;border-color:rgba(79,140,255,.8)}
   .count{font-size:13px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.8)}
   
-  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(255px,1fr))}
+  /* 网格：稍微调大了最小宽度，保证横向卡片能放下 */
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
   
+  /* ====== 新版横向卡片布局 ====== */
   .card{
     background:var(--panel);
     border:1px solid var(--border);
     border-radius:var(--radius);
-    overflow:hidden;display:flex;flex-direction:column;transition:transform .18s;position:relative;text-decoration:none;color:inherit;
-    backdrop-filter:blur(12px); /* 卡片毛玻璃效果 */
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:14px;
+    transition:transform .18s;
+    position:relative;
+    text-decoration:none;
+    color:inherit;
+    backdrop-filter:blur(12px);
     -webkit-backdrop-filter:blur(12px);
     box-shadow:0 8px 32px rgba(0,0,0,0.3);
   }
   .card:hover{transform:translateY(-3px);border-color:rgba(79,140,255,.6);box-shadow:0 12px 40px rgba(0,0,0,0.5)}
   
-  .pin-flag{position:absolute;top:10px;right:10px;background:linear-gradient(135deg,#ff9f43,#ff5252);color:#fff;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:bold;z-index:10}
-  .thumb{height:130px;display:grid;place-items:center;font-size:38px;background:rgba(0,0,0,0.3);border-bottom:1px solid var(--border);overflow:hidden}
+  /* 置顶标签调整 */
+  .pin-flag{position:absolute;top:-8px;left:10px;background:linear-gradient(135deg,#ff9f43,#ff5252);color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:bold;z-index:10;box-shadow:0 2px 8px rgba(255,82,82,0.4)}
+  
+  /* 左边：图片 */
+  .thumb{
+    width:84px;
+    height:84px;
+    border-radius:10px;
+    background:rgba(0,0,0,0.3);
+    flex-shrink:0;
+    display:grid;
+    place-items:center;
+    font-size:32px;
+    overflow:hidden;
+    border:1px solid var(--border);
+  }
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-  .card-body{padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:8px}
-  .card-title{font-size:15px;font-weight:600;margin:0;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .card-desc{font-size:13px;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .domain{font-size:12px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .meta{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-top:auto}
-  .tag{background:rgba(79,140,255,.2);color:#90bfff;padding:2px 9px;border-radius:999px;font-size:11px}
-  .card-actions{display:flex;gap:8px;padding:0 16px 16px}.card-actions .btn{flex:1;justify-content:center;height:34px;font-size:13px;box-shadow:none}
-  .btn-ghost{background:rgba(255,255,255,0.1);color:var(--text);border:1px solid var(--border)}.btn-ghost:hover{background:rgba(255,255,255,0.2)}
+  
+  /* 中间：文字内容 */
+  .card-content{
+    flex:1;
+    min-width:0; /* 防止文字撑破布局 */
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:5px;
+  }
+  .card-title{
+    font-size:15px;
+    font-weight:600;
+    margin:0;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .card-desc{
+    font-size:12.5px;
+    color:var(--muted);
+    margin:0;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    line-height:1.4;
+  }
+  .meta{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-top:2px}
+  .tag{background:rgba(79,140,255,.2);color:#90bfff;padding:1px 6px;border-radius:4px;font-size:10.5px}
+  
+  /* 右边：按钮 */
+  .card-actions{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    flex-shrink:0;
+    width:54px; /* 固定按钮宽度 */
+  }
+  .card-actions .btn{
+    height:32px;
+    border-radius:8px;
+    font-size:12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:none;
+    padding:0;
+    width:100%;
+    border:none;
+  }
+  .btn-primary{background:var(--accent);color:#fff;font-weight:500}
+  .btn-primary:hover{background:#6b9dff}
+  .btn-ghost{background:rgba(255,255,255,0.1);color:var(--text);border:1px solid var(--border)!important;cursor:pointer;transition:all .15s}
+  .btn-ghost:hover{background:rgba(255,255,255,0.2)}
+  
   footer{text-align:center;font-size:12px;color:rgba(255,255,255,0.6);padding:20px;text-shadow:0 1px 2px rgba(0,0,0,0.8)}
 </style>
 </head>
@@ -118,8 +184,6 @@ let items = [], currentCat = '全部', query = '';
 
 const $ = id => document.getElementById(id);
 const grid = $('grid'), chipsBox = $('chips'), countEl = $('count'), searchInput = $('search');
-
-function fmtDate(ts){ const d=new Date(ts),p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
 
 function renderChips(){
   const used = new Set(items.map(i=>i.category));
@@ -152,36 +216,47 @@ function render(){
       fetch(`/api/resources/${it.id}/click`, {method:'POST'});
     };
     
-    let pinHtml = it.isPinned ? `<div class="pin-flag">📌 置顶</div>` : '';
+    // 左：图片/图标
     let thumbHtml = `<div class="thumb">`;
     if(it.image) thumbHtml += `<img src="${it.image}" loading="lazy">`; else thumbHtml += (CAT_ICON[it.category] || '🔗');
     thumbHtml += `</div>`;
-    card.innerHTML = pinHtml + thumbHtml;
-
-    const body = document.createElement('div'); body.className='card-body';
-    body.innerHTML = `
-      <h3 class="card-title">${it.title}</h3>
-      ${it.desc ? `<p class="card-desc">${it.desc}</p>` : ''}
-      <div class="domain">🌐 ${it.domain}</div>
-      <div class="meta">
-        <span class="tag">${it.category}</span><span>${fmtDate(it.createdAt)}</span><span>👁 ${it.clicks}</span>
-      </div>`;
-    card.appendChild(body);
-
-    const actions = document.createElement('div'); actions.className='card-actions';
-    const btnOpen = document.createElement('div');
-    btnOpen.className = 'btn btn-primary'; btnOpen.textContent = '前往查看';
     
-    const btnCopy = document.createElement('button');
-    btnCopy.className = 'btn btn-ghost'; btnCopy.textContent = '复制';
-    btnCopy.onclick = async (e) => {
-      e.preventDefault(); e.stopPropagation();
-      try { await navigator.clipboard.writeText(it.url); btnCopy.textContent = '已复制!'; setTimeout(()=>btnCopy.textContent='复制', 2000); } catch {}
-    };
+    // 置顶小旗子
+    let pinHtml = it.isPinned ? `<div class="pin-flag">📌 置顶</div>` : '';
 
-    actions.appendChild(btnOpen); actions.appendChild(btnCopy); card.appendChild(actions); grid.appendChild(card);
+    // 构建卡片内容
+    card.innerHTML = pinHtml + thumbHtml + `
+      <div class="card-content">
+        <h3 class="card-title">${it.title}</h3>
+        <p class="card-desc">${it.desc || '暂无简介'}</p>
+        <div class="meta">
+          <span class="tag">${it.category}</span>
+          <span>👁 ${it.clicks}</span>
+        </div>
+      </div>
+      <div class="card-actions">
+        <div class="btn btn-primary">打开</div>
+        <button class="btn btn-ghost" onclick="copyUrl(event, '${it.url}', this)">复制</button>
+      </div>
+    `;
+    
+    grid.appendChild(card);
   });
   countEl.textContent = `共 ${list.length} 个链接`;
+}
+
+// 复制链接功能
+function copyUrl(e, url, btn) {
+  e.preventDefault(); // 阻止跳转
+  e.stopPropagation(); // 阻止冒泡
+  navigator.clipboard.writeText(url).then(() => {
+    btn.textContent = '已复制';
+    btn.style.color = '#4ade80';
+    setTimeout(() => {
+      btn.textContent = '复制';
+      btn.style.color = '';
+    }, 2000);
+  }).catch(() => alert('复制失败'));
 }
 
 searchInput.addEventListener('input', e => { query = e.target.value; render(); });
