@@ -7,7 +7,10 @@ const multer = require('multer');
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123'; 
 
+// 【重要修改】优先读取环境变量，如果没有，默认使用根目录下的 data 文件夹
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+console.log(`📁 数据将存储在: ${DATA_DIR}`);
+
 const DATA_FILE = path.join(DATA_DIR, 'resources.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const TAGS_FILE = path.join(DATA_DIR, 'tags.json');
@@ -19,7 +22,6 @@ try { config = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch { }
 try { tags = JSON.parse(fs.readFileSync(TAGS_FILE, 'utf8')); } catch { tags = ['文档', '工具', '教程', '视频', '代码', '资讯', '其他']; }
 
 if (!config.announcement) config.announcement = { enabled: false, text: '', bgImage: null, contentImages: [] };
-// 兼容老数据
 if (config.announcement.images && !config.announcement.contentImages) {
   config.announcement.contentImages = config.announcement.images;
   delete config.announcement.images;
@@ -68,7 +70,6 @@ app.get('/api/config', (req, res) => {
   res.json({ announcement: config.announcement, categories: ['全部', ...tags] });
 });
 
-// 公告设置（处理背景单图和多内容图）
 app.post('/api/admin/announcement', requireAuth, upload.fields([
   { name: 'bgImage', maxCount: 1 },
   { name: 'contentImages', maxCount: 10 }
@@ -76,14 +77,12 @@ app.post('/api/admin/announcement', requireAuth, upload.fields([
   config.announcement.enabled = req.body.enabled === 'true';
   config.announcement.text = req.body.text || '';
 
-  // 背景图处理
   if (req.files['bgImage']) {
     config.announcement.bgImage = `/api/images/${req.files['bgImage'][0].filename}`;
   } else if (req.body.clearBg === 'true') {
     config.announcement.bgImage = null;
   }
 
-  // 内容图处理
   if (req.files['contentImages']) {
     const newImgs = req.files['contentImages'].map(f => `/api/images/${f.filename}`);
     if (req.body.appendContent === 'true' && config.announcement.contentImages) {
@@ -103,7 +102,6 @@ app.post('/api/admin/tags', requireAuth, (req, res) => {
   saveTags(); res.json({ ok: true });
 });
 
-// 资源接口
 app.get('/api/resources', (req, res) => {
   res.json(resources.slice().sort((a, b) => {
     if (a.isPinned && !b.isPinned) return -1;
