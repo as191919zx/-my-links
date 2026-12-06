@@ -9,6 +9,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'resources.json');
+const COMMENTS_FILE = path.join(DATA_DIR, 'comments.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const TAGS_FILE = path.join(DATA_DIR, 'tags.json');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -16,8 +17,9 @@ const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-let resources = [], config = { announcement: { enabled: false, text: '', bgImage: null, contentImages: [] } }, tags = [];
+let resources = [], comments = [], config = { announcement: { enabled: false, text: '', bgImage: null, contentImages: [] } }, tags = [];
 try { resources = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch { resources = []; }
+try { comments = JSON.parse(fs.readFileSync(COMMENTS_FILE, 'utf8')); } catch { comments = []; }
 try { config = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch { }
 try { tags = JSON.parse(fs.readFileSync(TAGS_FILE, 'utf8')); } catch { tags = ['文档', '工具', '教程', '视频', '代码', '资讯', '其他']; }
 
@@ -28,6 +30,7 @@ if (config.announcement.images && !config.announcement.contentImages) {
 }
 
 const saveRes = () => fs.writeFileSync(DATA_FILE, JSON.stringify(resources, null, 2));
+const saveComments = () => fs.writeFileSync(COMMENTS_FILE, JSON.stringify(comments, null, 2));
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
 const saveTags = () => fs.writeFileSync(TAGS_FILE, JSON.stringify(tags, null, 2));
 
@@ -49,7 +52,7 @@ function requireAuth(req, res, next) {
 }
 
 const app = express();
-app.use(express.json({ limit: '50mb' })); // 调大限制以容纳图片Base64
+app.use(express.json({ limit: '50mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
@@ -98,6 +101,7 @@ app.post('/api/admin/tags', requireAuth, (req, res) => {
   saveTags(); res.json({ ok: true });
 });
 
+// === 资源管理 ===
 app.get('/api/resources', (req, res) => {
   res.json(resources.slice().sort((a, b) => {
     if (a.isPinned && !b.isPinned) return -1;
@@ -134,7 +138,8 @@ app.put('/api/resources/:id', requireAuth, upload.single('image'), (req, res) =>
 
 app.delete('/api/resources/:id', requireAuth, (req, res) => {
   resources = resources.filter(r => r.id !== req.params.id);
-  saveRes(); res.json({ ok: true });
+  comments = comments.filter(c => c.resourceId !== req.params.id); // 级联删除评论
+  saveRes(); saveComments(); res.json({ ok: true });
 });
 
 app.post('/api/resources/:id/click', (req, res) => {
@@ -143,16 +148,70 @@ app.post('/api/resources/:id/click', (req, res) => {
   res.json({ ok: true });
 });
 
-// 【新增】完整的导出接口（带图片）
+// === 评论管理 ===
+// 获取某资源的评论（公开）
+app.get('/api/comments/:resourceId', (req, res) => {
+  res.json(comments.filter(c => c.resourceId === req.params.resourceId).sort((a,b)=>b.createdAt-a.createdAt));
+});
+
+// 获取所有评论（后台）
+app.get('/api/admin/comments', requireAuth, (req, res) => {
+  const sorted = comments.slice().sort((a,b)=>b.createdAt-a.createdAt).map(c => {
+    const r = resources.find(x => x.id === c.resourceId);
+    return { ...c, resourceTitle: r ? r.title : '已删除' };
+  });
+  res.json(sorted);
+});
+
+// 发布评论（后台，最多3图）
+app.post('/api/admin/comments', requireAuth, upload.array('images', 3), (req, res) => {
+  const { resourceId, content } = req.body;
+  if (!resourceId || !content) return res.status(400).json({ error: '资源和内容不能为空' });
+  
+  const newComment = {
+    id: crypto.randomUUID(),
+    resourceId,
+    content: String(content).slice(0, 1000),
+    images: req.files ? req.files.map(f => `/api/images/${f.filename}`) : [],
+    createdAt: Date.now()
+  };
+  comments.push(newComment);
+  saveComments();
+  res.json(newComment);
+});
+
+// 修改评论（后台）
+app.put('/api/admin/comments/:id', requireAuth, upload.array('images', 3), (req, res) => {
+  const c = comments.find(x => x.id === req.params.id);
+  if (!c) return res.status(404).json({ error: '评论不存在' });
+
+  if (req.body.content) c.content = String(req.body.content).slice(0, 1000);
+  
+  // 如果有新图上传，覆盖旧图（或者你可以根据需求做追加）
+  if (req.files && req.files.length > 0) {
+    c.images = req.files.map(f => `/api/images/${f.filename}`);
+  } else if (req.body.clearImages === 'true') {
+    c.images = [];
+  }
+  
+  saveComments();
+  res.json(c);
+});
+
+// 删除评论（后台）
+app.delete('/api/admin/comments/:id', requireAuth, (req, res) => {
+  comments = comments.filter(x => x.id !== req.params.id);
+  saveComments(); res.json({ ok: true });
+});
+
+// === 数据备份（带图片Base64） ===
 app.get('/api/admin/export', requireAuth, (req, res) => {
   try {
     const backupData = {
       version: 2,
       resources: resources,
-      images: {} // 用来存图片的 Base64
+      images: {} 
     };
-
-    // 遍历资源，把所有关联的图片读成 Base64
     resources.forEach(r => {
       if (r.image) {
         const filename = r.image.split('/').pop();
@@ -164,26 +223,16 @@ app.get('/api/admin/export', requireAuth, (req, res) => {
         }
       }
     });
-
     res.json(backupData);
-  } catch (err) {
-    res.status(500).json({ error: '导出数据失败' });
-  }
+  } catch (err) { res.status(500).json({ error: '导出数据失败' }); }
 });
 
-// 【修改】导入接口（兼容旧版，自动还原图片）
 app.post('/api/admin/import', requireAuth, (req, res) => {
   const { data } = req.body;
-  
-  // 兼容旧版本（纯数组）
   if (Array.isArray(data)) {
-    resources = data; saveRes(); 
-    return res.json({ ok: true, count: resources.length });
+    resources = data; saveRes(); return res.json({ ok: true, count: resources.length });
   }
-
-  // 新版本（包含文字 + 图片Base64）
   if (data && data.version === 2 && Array.isArray(data.resources)) {
-    // 还原图片
     if (data.images) {
       for (const [filename, base64Str] of Object.entries(data.images)) {
         const filePath = path.join(UPLOADS_DIR, filename);
@@ -191,12 +240,9 @@ app.post('/api/admin/import', requireAuth, (req, res) => {
         fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
       }
     }
-    // 还原数据
-    resources = data.resources;
-    saveRes();
+    resources = data.resources; saveRes();
     return res.json({ ok: true, count: resources.length });
   }
-
   res.status(400).json({ error: '备份文件格式不正确' });
 });
 
