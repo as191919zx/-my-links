@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>后台管理 - 资源社区</title>
 <style>
-  [hidden] { display: none !important; } /* 新增：强制隐藏带有 hidden 属性的元素 */
-  
+  [hidden] { display: none !important; } 
   *{box-sizing:border-box}
   :root{--bg:#0e1116;--panel:#161a22;--border:#2a313d;--text:#e7ebf3;--muted:#8b94a7;--accent:#4f8cff;--radius:14px}
   body{background:var(--bg);color:var(--text);min-height:100vh;margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:20px}
@@ -74,12 +73,12 @@
       </div>
       <div class="form-group" style="background:rgba(79,140,255,0.05); padding:12px; border-radius:8px; border:1px dashed rgba(79,140,255,0.3);">
         <label style="color:var(--accent);font-weight:bold;">🖼️ 背景图（限1张）</label>
-        <input type="file" id="annBgImage" accept="image/*" style="padding:8px" />
+        <input type="file" id="annBgImage" accept="image/png, image/jpeg, image/jpg, image/gif, image/webp" style="padding:8px" />
         <label class="checkbox-row"><input type="checkbox" id="clearAnnBg" style="width:16px;height:16px;" /> 清除背景图</label>
       </div>
       <div class="form-group" style="background:rgba(74,222,128,0.05); padding:12px; border-radius:8px; border:1px dashed rgba(74,222,128,0.3);">
         <label style="color:#4ade80;font-weight:bold;">📸 内容图（可多选）</label>
-        <input type="file" id="annContentImages" accept="image/*" multiple style="padding:8px" />
+        <input type="file" id="annContentImages" accept="image/png, image/jpeg, image/jpg, image/gif, image/webp" multiple style="padding:8px" />
         <label class="checkbox-row"><input type="checkbox" id="clearAnnContent" style="width:16px;height:16px;" /> 清除内容图</label>
         <label class="checkbox-row" style="color:var(--text);"><input type="checkbox" id="appendAnnContent" style="width:16px;height:16px;" /> 追加内容图</label>
       </div>
@@ -101,7 +100,7 @@
         <div class="form-group"><label>标题（必填）</label><input id="title" type="text" /></div>
         <div class="form-group"><label>分类</label><select id="category"></select></div>
       </div>
-      <div class="form-group"><label>封面图片</label><input type="file" id="image" accept="image/*" style="padding:8px" /></div>
+      <div class="form-group"><label>封面图片</label><input type="file" id="image" accept="image/png, image/jpeg, image/jpg, image/gif, image/webp" style="padding:8px" /></div>
       <div class="form-group"><label>简介</label><textarea id="desc" rows="2"></textarea></div>
       <div class="form-group" style="flex-direction:row;align-items:center;gap:8px;">
         <input type="checkbox" id="isPinned" style="width:18px;height:18px;accent-color:var(--accent);" /><label for="isPinned" style="font-size:14px;">📌 置顶此资源</label>
@@ -122,7 +121,8 @@
       </div>
       <div class="form-group">
         <label>附带图片（最多3张）</label>
-        <input type="file" id="cImages" accept="image/*" multiple style="padding:8px" />
+        <!-- 这里把 accept 改成了具体的格式，并且在最前面加了 multiple -->
+        <input type="file" id="cImages" multiple accept="image/png, image/jpeg, image/jpg, image/gif, image/webp" style="padding:8px" />
       </div>
       <button class="btn btn-primary" onclick="postComment()" style="width:140px;">发布评论</button>
       <p id="cMsg" style="color:var(--accent);font-size:13px;margin-top:10px"></p>
@@ -157,7 +157,8 @@
     </div>
     <div class="form-group" style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px;">
       <label style="color:var(--muted);">操作图片</label>
-      <input type="file" id="editCImages" accept="image/*" multiple style="padding:8px; margin-bottom:8px;" />
+      <!-- 同样修改了 accept 并加了 multiple -->
+      <input type="file" id="editCImages" multiple accept="image/png, image/jpeg, image/jpg, image/gif, image/webp" style="padding:8px; margin-bottom:8px;" />
       <label class="checkbox-row" style="color:#ff8080;">
         <input type="checkbox" id="editClearImgs" style="width:16px;height:16px;" /> 清除原有图片（如果上传了新图则直接覆盖）
       </label>
@@ -287,7 +288,10 @@ async function postComment() {
   fd.append('resourceId', resourceId);
   fd.append('content', content);
   const files = $('cImages').files;
+  
+  // 前端限制图片数量
   if(files.length > 3) return alert('最多只能传 3 张图片！');
+
   for (let i = 0; i < files.length; i++) fd.append('images', files[i]);
 
   $('cMsg').textContent = '发布中...';
