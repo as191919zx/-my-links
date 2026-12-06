@@ -7,6 +7,7 @@ const multer = require('multer');
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123'; 
 
+// 注意：一定要在 Railway 配好 DATA_DIR=/data，这里才能持久化
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'resources.json');
 const COMMENTS_FILE = path.join(DATA_DIR, 'comments.json');
@@ -149,12 +150,10 @@ app.post('/api/resources/:id/click', (req, res) => {
 });
 
 // === 评论管理 ===
-// 获取某资源的评论（公开）
 app.get('/api/comments/:resourceId', (req, res) => {
   res.json(comments.filter(c => c.resourceId === req.params.resourceId).sort((a,b)=>b.createdAt-a.createdAt));
 });
 
-// 获取所有评论（后台）
 app.get('/api/admin/comments', requireAuth, (req, res) => {
   const sorted = comments.slice().sort((a,b)=>b.createdAt-a.createdAt).map(c => {
     const r = resources.find(x => x.id === c.resourceId);
@@ -163,7 +162,6 @@ app.get('/api/admin/comments', requireAuth, (req, res) => {
   res.json(sorted);
 });
 
-// 发布评论（后台，最多3图）
 app.post('/api/admin/comments', requireAuth, upload.array('images', 3), (req, res) => {
   const { resourceId, content } = req.body;
   if (!resourceId || !content) return res.status(400).json({ error: '资源和内容不能为空' });
@@ -180,14 +178,12 @@ app.post('/api/admin/comments', requireAuth, upload.array('images', 3), (req, re
   res.json(newComment);
 });
 
-// 修改评论（后台）
 app.put('/api/admin/comments/:id', requireAuth, upload.array('images', 3), (req, res) => {
   const c = comments.find(x => x.id === req.params.id);
   if (!c) return res.status(404).json({ error: '评论不存在' });
 
   if (req.body.content) c.content = String(req.body.content).slice(0, 1000);
   
-  // 如果有新图上传，覆盖旧图（或者你可以根据需求做追加）
   if (req.files && req.files.length > 0) {
     c.images = req.files.map(f => `/api/images/${f.filename}`);
   } else if (req.body.clearImages === 'true') {
@@ -198,20 +194,22 @@ app.put('/api/admin/comments/:id', requireAuth, upload.array('images', 3), (req,
   res.json(c);
 });
 
-// 删除评论（后台）
 app.delete('/api/admin/comments/:id', requireAuth, (req, res) => {
   comments = comments.filter(x => x.id !== req.params.id);
   saveComments(); res.json({ ok: true });
 });
 
-// === 数据备份（带图片Base64） ===
+// === 完整备份（包含资源和评论里的所有图片） ===
 app.get('/api/admin/export', requireAuth, (req, res) => {
   try {
     const backupData = {
-      version: 2,
+      version: 3,
       resources: resources,
+      comments: comments, // 包含评论
       images: {} 
     };
+
+    // 导出资源图片
     resources.forEach(r => {
       if (r.image) {
         const filename = r.image.split('/').pop();
@@ -223,16 +221,38 @@ app.get('/api/admin/export', requireAuth, (req, res) => {
         }
       }
     });
+
+    // 导出评论图片
+    comments.forEach(c => {
+      if (c.images && c.images.length > 0) {
+        c.images.forEach(imgUrl => {
+          const filename = imgUrl.split('/').pop();
+          const filePath = path.join(UPLOADS_DIR, filename);
+          if (fs.existsSync(filePath) && !backupData.images[filename]) {
+            const ext = path.extname(filename).slice(1) || 'jpeg';
+            const base64 = fs.readFileSync(filePath).toString('base64');
+            backupData.images[filename] = `data:image/${ext};base64,${base64}`;
+          }
+        });
+      }
+    });
+
     res.json(backupData);
   } catch (err) { res.status(500).json({ error: '导出数据失败' }); }
 });
 
 app.post('/api/admin/import', requireAuth, (req, res) => {
   const { data } = req.body;
+  
+  // 兼容旧版本
   if (Array.isArray(data)) {
-    resources = data; saveRes(); return res.json({ ok: true, count: resources.length });
+    resources = data; saveRes(); 
+    return res.json({ ok: true, count: resources.length });
   }
-  if (data && data.version === 2 && Array.isArray(data.resources)) {
+
+  // 新版本（v2 或 v3，包含文字 + 图片Base64）
+  if (data && (data.version === 2 || data.version === 3) && Array.isArray(data.resources)) {
+    // 还原图片
     if (data.images) {
       for (const [filename, base64Str] of Object.entries(data.images)) {
         const filePath = path.join(UPLOADS_DIR, filename);
@@ -240,9 +260,14 @@ app.post('/api/admin/import', requireAuth, (req, res) => {
         fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
       }
     }
-    resources = data.resources; saveRes();
+    // 还原数据
+    resources = data.resources;
+    comments = data.comments || []; // 还原评论
+    saveRes();
+    saveComments();
     return res.json({ ok: true, count: resources.length });
   }
+
   res.status(400).json({ error: '备份文件格式不正确' });
 });
 
