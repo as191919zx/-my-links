@@ -8,32 +8,19 @@
   *{box-sizing:border-box}
   [hidden]{display:none!important}
   :root{
-    --bg:#0e1116;
-    --panel:rgba(22, 26, 34, 0.75); 
-    --panel-2:rgba(28, 33, 41, 0.85);
-    --border:rgba(42, 49, 61, 0.6);
-    --text:#e7ebf3;
-    --muted:#b0b8c8;
-    --accent:#4f8cff;
-    --radius:14px;
+    --bg:#0e1116; --panel:rgba(22, 26, 34, 0.75); --panel-2:rgba(28, 33, 41, 0.85);
+    --border:rgba(42, 49, 61, 0.6); --text:#e7ebf3; --muted:#b0b8c8; --accent:#4f8cff; --radius:14px;
   }
-  
   body{
     background-color:var(--bg);color:var(--text);min-height:100vh;margin:0;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     background-image: url('/bg.jpg'); background-size: cover; background-position: center; background-attachment: fixed;
   }
   
-  .topbar{
-    position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
-    padding:14px 28px;background:rgba(14, 17, 22, 0.6);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);
-  }
-  
+  .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 28px;background:rgba(14, 17, 22, 0.6);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);}
   .brand{display:flex;align-items:center;gap:12px}
   .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#4f8cff,#6ee7b7)}
   .brand h1{font-size:17px;margin:0}
-  .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  
   .search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:0 12px;height:38px;backdrop-filter:blur(8px)}
   .search input{background:none;border:none;outline:none;color:var(--text);font-size:14px;width:180px}
   
@@ -47,7 +34,7 @@
   .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
   .card{
     background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
-    display:flex;align-items:center;gap:14px;padding:14px;transition:transform .18s;position:relative;text-decoration:none;color:inherit;
+    display:flex;align-items:center;gap:14px;padding:14px;transition:transform .18s;position:relative;text-decoration:none;color:inherit;cursor:pointer;
     backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(0,0,0,0.3);
   }
   .card:hover{transform:translateY(-3px);border-color:rgba(79,140,255,.6);box-shadow:0 12px 40px rgba(0,0,0,0.5)}
@@ -55,56 +42,44 @@
   .pin-flag{position:absolute;top:-8px;left:10px;background:linear-gradient(135deg,#ff9f43,#ff5252);color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:bold;z-index:10}
   .thumb{width:84px;height:84px;border-radius:10px;background:rgba(0,0,0,0.3);flex-shrink:0;display:grid;place-items:center;font-size:32px;overflow:hidden;border:1px solid var(--border)}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-  .card-content{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
+  
+  .card-content{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
   .card-title{font-size:15px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .time-text{font-size:11px;color:var(--muted);}
   .card-desc{font-size:12.5px;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
   .meta{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-top:2px}
   .tag{background:rgba(79,140,255,.2);color:#90bfff;padding:1px 6px;border-radius:4px;font-size:10.5px}
+  
   .card-actions{display:flex;flex-direction:column;gap:8px;flex-shrink:0;width:54px}
-  .card-actions .btn{height:32px;border-radius:8px;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:none;padding:0;width:100%;border:none}
+  .card-actions .btn{height:32px;border-radius:8px;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:none;padding:0;width:100%;border:none;cursor:pointer}
   .btn-primary{background:var(--accent);color:#fff;font-weight:500}
-  .btn-ghost{background:rgba(255,255,255,0.1);color:var(--text);border:1px solid var(--border)!important;cursor:pointer;transition:all .15s}
+  .btn-ghost{background:rgba(255,255,255,0.1);color:var(--text);border:1px solid var(--border)!important;transition:all .15s}
+  .btn-ghost:hover{background:rgba(255,255,255,0.2)}
   footer{text-align:center;font-size:12px;color:rgba(255,255,255,0.6);padding:20px}
   
-  /* ====== 公告弹窗样式 ====== */
   .modal{position:fixed;inset:0;z-index:1000;background:rgba(6,8,12,.8);backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px}
+  .modal-card{background:var(--panel-2);border:1px solid var(--border);border-radius:16px;padding:24px;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+  .modal-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;z-index:10}
   
-  .ann-card{
-    background:var(--panel-2);
-    border:1px solid var(--border);
-    border-radius:20px;
-    padding:24px;
-    width:100%;
-    max-width:500px;
-    max-height:85vh;
-    overflow-y:auto;
-    position:relative;
-    box-shadow:0 20px 60px rgba(0,0,0,0.6);
-    backdrop-filter:blur(20px);
-    
-    /* 背景图设置 */
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-  }
+  .detail-header{display:flex;gap:16px;margin-bottom:20px;align-items:flex-start}
+  .detail-thumb{width:100px;height:100px;border-radius:12px;background:rgba(0,0,0,0.3);flex-shrink:0;display:grid;place-items:center;font-size:40px;overflow:hidden}
+  .detail-thumb img{width:100%;height:100%;object-fit:cover;}
+  .detail-info h2{margin:0 0 10px;font-size:18px}
+  .detail-info .desc{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.5}
   
-  /* 针对背景图加一层遮罩保证文字清晰 */
-  .ann-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: rgba(14, 17, 22, 0.6);
-    border-radius: 20px;
-    z-index: 1;
-  }
+  .divider{height:1px;background:var(--border);margin:20px 0}
+  .comment-item{padding:12px 0;border-bottom:1px dashed var(--border)}
+  .comment-item:last-child{border:none}
+  .c-head{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px}
+  .c-name{color:var(--accent);font-weight:bold}
+  .c-time{color:var(--muted)}
+  .c-content{font-size:14px;line-height:1.6;margin-bottom:8px;white-space:pre-wrap;}
+  .c-images{display:grid;grid-template-columns:repeat(auto-fill, minmax(100px, 1fr));gap:8px;}
+  .c-images img{width:100%;border-radius:8px;object-fit:cover;height:100px;}
   
-  .ann-content {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-  }
-
+  .ann-card{background:var(--panel-2);border:1px solid var(--border);border-radius:20px;padding:24px;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.6);backdrop-filter:blur(20px);background-size: cover;background-position: center;background-repeat: no-repeat;}
+  .ann-card::before {content: '';position: absolute;inset: 0;background: rgba(14, 17, 22, 0.6);border-radius: 20px;z-index: 1;}
+  .ann-content {position: relative;z-index: 2;display: flex;flex-direction: column;}
   .ann-text{font-size:15px;line-height:1.6;white-space:pre-wrap;margin-bottom:20px}
   .ann-images{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}
   .ann-images img{width:100%;border-radius:12px;object-fit:contain;background:rgba(0,0,0,0.3)}
@@ -115,9 +90,7 @@
 
 <header class="topbar">
   <div class="brand"><div class="logo">🔗</div><div><h1>资源链接社区</h1></div></div>
-  <div class="top-actions">
-    <div class="search"><span>🔍</span><input id="search" type="search" placeholder="搜索标题 / 域名…" /></div>
-  </div>
+  <div class="search"><span>🔍</span><input id="search" type="search" placeholder="搜索标题 / 域名…" /></div>
 </header>
 
 <main>
@@ -126,6 +99,26 @@
 </main>
 
 <footer>链接分享社区 · 请勿分享违法违规内容</footer>
+
+<!-- 详情弹窗 -->
+<div class="modal" id="detailModal" hidden>
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeDetail()">✕</button>
+    <div class="detail-header">
+      <div class="detail-thumb" id="dtThumb"></div>
+      <div class="detail-info">
+        <h2 id="dtTitle"></h2>
+        <p class="desc" id="dtDesc"></p>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;" id="dtTime"></p>
+        <a id="dtLink" href="#" target="_blank" class="btn btn-primary" style="height:32px;font-size:13px;padding:0 16px;text-decoration:none;border-radius:8px;" onclick="recordClick()">直接前往网站</a>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <h3 style="font-size:15px;margin-bottom:12px;">💬 评论 (<span id="cCount">0</span>)</h3>
+    <div id="commentList"></div>
+  </div>
+</div>
 
 <!-- 公告弹窗 -->
 <div class="modal" id="annModal" hidden>
@@ -141,10 +134,13 @@
 
 <script>
 let items = [], CATEGORIES = ['全部'], currentCat = '全部', query = '';
+let currentDetailId = null;
 const CAT_ICON = {文档:'📄',工具:'🛠️',教程:'📚',视频:'🎬',代码:'💻',资讯:'📰',其他:'🔗'};
 
 const $ = id => document.getElementById(id);
 const grid = $('grid'), chipsBox = $('chips'), countEl = $('count'), searchInput = $('search');
+
+function fmtDate(ts){ const d=new Date(ts),p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
 
 function renderChips(){
   const used = new Set(items.map(i=>i.category));
@@ -169,9 +165,12 @@ function render(){
   
   grid.innerHTML='';
   list.forEach(it=>{
-    const card = document.createElement('a');
-    card.className = 'card'; card.href = it.url; card.target = '_blank';
-    card.onclick = () => fetch(`/api/resources/${it.id}/click`, {method:'POST'});
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.onclick = (e) => { 
+      if(e.target.tagName === 'BUTTON' || e.target.tagName === 'A') return; 
+      openDetail(it); 
+    };
     
     let thumbHtml = `<div class="thumb">`;
     if(it.image) thumbHtml += `<img src="${it.image}" loading="lazy">`; else thumbHtml += (CAT_ICON[it.category] || '🔗');
@@ -181,17 +180,26 @@ function render(){
     card.innerHTML = pinHtml + thumbHtml + `
       <div class="card-content">
         <h3 class="card-title">${it.title}</h3>
+        <div class="time-text">🕒 ${fmtDate(it.createdAt)}</div>
         <p class="card-desc">${it.desc || '暂无简介'}</p>
         <div class="meta"><span class="tag">${it.category}</span><span>👁 ${it.clicks}</span></div>
       </div>
       <div class="card-actions">
-        <div class="btn btn-primary">打开</div>
+        <button class="btn btn-primary" onclick="openUrl('${it.url}', '${it.id}')">打开</button>
         <button class="btn btn-ghost" onclick="copyUrl(event, '${it.url}', this)">复制</button>
+        <button class="btn btn-ghost" onclick="openDetail(items.find(x => x.id === '${it.id}'))">更多</button>
       </div>
     `;
     grid.appendChild(card);
   });
   countEl.textContent = `共 ${list.length} 个链接`;
+}
+
+function openUrl(url, id) {
+  window.open(url, '_blank');
+  fetch(`/api/resources/${id}/click`, {method:'POST'});
+  const it = items.find(x => x.id === id); if(it) it.clicks++;
+  render();
 }
 
 function copyUrl(e, url, btn) {
@@ -202,6 +210,47 @@ function copyUrl(e, url, btn) {
   }).catch(() => alert('复制失败'));
 }
 
+async function openDetail(it) {
+  if(!it) return;
+  currentDetailId = it.id;
+  $('dtTitle').textContent = it.title; 
+  $('dtDesc').textContent = it.desc || '暂无简介'; 
+  $('dtTime').textContent = '发布时间：' + fmtDate(it.createdAt);
+  $('dtLink').href = it.url;
+  
+  const thumb = $('dtThumb');
+  if(it.image) thumb.innerHTML = `<img src="${it.image}">`; else thumb.textContent = (CAT_ICON[it.category] || '🔗');
+
+  $('commentList').innerHTML = '<p style="color:var(--muted);font-size:13px;">加载评论中...</p>';
+  $('detailModal').hidden = false;
+
+  try {
+    const res = await fetch(`/api/comments/${it.id}`);
+    const list = await res.json();
+    $('cCount').textContent = list.length;
+    if(list.length === 0) {
+      $('commentList').innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;padding:10px 0;">暂无评论</p>';
+    } else {
+      $('commentList').innerHTML = list.map(c => `
+        <div class="comment-item">
+          <div class="c-head">
+            <span class="c-name">👑 管理员</span>
+            <span class="c-time">${fmtDate(c.createdAt)}</span>
+          </div>
+          <div class="c-content">${c.content}</div>
+          ${c.images && c.images.length > 0 ? `<div class="c-images">${c.images.map(img => `<img src="${img}">`).join('')}</div>` : ''}
+        </div>`).join('');
+    }
+  } catch(e) { $('commentList').innerHTML = '<p style="color:#ff5252;font-size:13px;">评论加载失败</p>'; }
+}
+
+function closeDetail() { $('detailModal').hidden = true; currentDetailId = null; }
+function recordClick() {
+  if(!currentDetailId) return;
+  fetch(`/api/resources/${currentDetailId}/click`, {method:'POST'});
+  const it = items.find(x => x.id === currentDetailId); if(it) it.clicks++; render();
+}
+
 searchInput.addEventListener('input', e => { query = e.target.value; render(); });
 
 (async function init(){
@@ -209,23 +258,14 @@ searchInput.addEventListener('input', e => { query = e.target.value; render(); }
     const cfgRes = await fetch('/api/config');
     const cfg = await cfgRes.json();
     CATEGORIES = cfg.categories;
-
     if (cfg.announcement && cfg.announcement.enabled) {
       $('annText').textContent = cfg.announcement.text;
-      
-      // 设置背景图
-      if (cfg.announcement.bgImage) {
-        $('annCard').style.backgroundImage = `url(${cfg.announcement.bgImage})`;
-      }
-
-      // 设置内容多图
+      if (cfg.announcement.bgImage) $('annCard').style.backgroundImage = `url(${cfg.announcement.bgImage})`;
       if (cfg.announcement.contentImages && cfg.announcement.contentImages.length > 0) {
         $('annImages').innerHTML = cfg.announcement.contentImages.map(src => `<img src="${src}">`).join('');
       }
-      
       $('annModal').hidden = false;
     }
-
     const res = await fetch('/api/resources');
     items = await res.json();
   } catch(e) { console.error(e); }
