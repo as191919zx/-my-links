@@ -7,15 +7,15 @@ const multer = require('multer');
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123'; 
 
-// 【重要修改】优先读取环境变量，如果没有，默认使用根目录下的 data 文件夹
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-console.log(`📁 数据将存储在: ${DATA_DIR}`);
-
 const DATA_FILE = path.join(DATA_DIR, 'resources.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const TAGS_FILE = path.join(DATA_DIR, 'tags.json');
+const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
 let resources = [], config = { announcement: { enabled: false, text: '', bgImage: null, contentImages: [] } }, tags = [];
 try { resources = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch { resources = []; }
 try { config = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch { }
@@ -32,11 +32,7 @@ const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, nu
 const saveTags = () => fs.writeFileSync(TAGS_FILE, JSON.stringify(tags, null, 2));
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = path.join(DATA_DIR, 'uploads');
-    fs.mkdirSync(dir, { recursive: true });
-    cb(null, dir);
-  },
+  destination: (req, file, cb) => cb(null, UPLOADS_DIR),
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname) || '.jpg';
     cb(null, crypto.randomUUID() + ext);
@@ -53,7 +49,7 @@ function requireAuth(req, res, next) {
 }
 
 const app = express();
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '50mb' })); // 调大限制以容纳图片Base64
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
@@ -147,13 +143,65 @@ app.post('/api/resources/:id/click', (req, res) => {
   res.json({ ok: true });
 });
 
+// 【新增】完整的导出接口（带图片）
+app.get('/api/admin/export', requireAuth, (req, res) => {
+  try {
+    const backupData = {
+      version: 2,
+      resources: resources,
+      images: {} // 用来存图片的 Base64
+    };
+
+    // 遍历资源，把所有关联的图片读成 Base64
+    resources.forEach(r => {
+      if (r.image) {
+        const filename = r.image.split('/').pop();
+        const filePath = path.join(UPLOADS_DIR, filename);
+        if (fs.existsSync(filePath)) {
+          const ext = path.extname(filename).slice(1) || 'jpeg';
+          const base64 = fs.readFileSync(filePath).toString('base64');
+          backupData.images[filename] = `data:image/${ext};base64,${base64}`;
+        }
+      }
+    });
+
+    res.json(backupData);
+  } catch (err) {
+    res.status(500).json({ error: '导出数据失败' });
+  }
+});
+
+// 【修改】导入接口（兼容旧版，自动还原图片）
 app.post('/api/admin/import', requireAuth, (req, res) => {
-  if (!Array.isArray(req.body.data)) return res.status(400).json({ error: '格式错误' });
-  resources = req.body.data; saveRes(); res.json({ ok: true, count: resources.length });
+  const { data } = req.body;
+  
+  // 兼容旧版本（纯数组）
+  if (Array.isArray(data)) {
+    resources = data; saveRes(); 
+    return res.json({ ok: true, count: resources.length });
+  }
+
+  // 新版本（包含文字 + 图片Base64）
+  if (data && data.version === 2 && Array.isArray(data.resources)) {
+    // 还原图片
+    if (data.images) {
+      for (const [filename, base64Str] of Object.entries(data.images)) {
+        const filePath = path.join(UPLOADS_DIR, filename);
+        const base64Data = base64Str.replace(/^data:image\/\w+;base64,/, "");
+        fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
+      }
+    }
+    // 还原数据
+    resources = data.resources;
+    saveRes();
+    return res.json({ ok: true, count: resources.length });
+  }
+
+  res.status(400).json({ error: '备份文件格式不正确' });
 });
 
 app.get('/api/images/:filename', (req, res) => {
-  const filePath = path.join(DATA_DIR, 'uploads', req.params.filename);
+  const filePath = path.join(UPLOADS_DIR, req.params.filename);
   if (fs.existsSync(filePath)) res.sendFile(filePath); else res.status(404).end();
 });
 
