@@ -62,14 +62,12 @@
         <textarea id="annText" rows="3" placeholder="输入公告文字..."></textarea>
       </div>
       
-      <!-- 背景单图 -->
       <div class="form-group" style="background:rgba(79,140,255,0.05); padding:12px; border-radius:8px; border:1px dashed rgba(79,140,255,0.3);">
         <label style="color:var(--accent);font-weight:bold;">🖼️ 设置背景图（仅限一张）</label>
         <input type="file" id="annBgImage" accept="image/*" style="padding:8px" />
         <label class="checkbox-row"><input type="checkbox" id="clearAnnBg" style="width:16px;height:16px;" /> 清除已有背景图</label>
       </div>
 
-      <!-- 内容多图 -->
       <div class="form-group" style="background:rgba(74,222,128,0.05); padding:12px; border-radius:8px; border:1px dashed rgba(74,222,128,0.3);">
         <label style="color:#4ade80;font-weight:bold;">📸 上传内容图片（可多选）</label>
         <input type="file" id="annContentImages" accept="image/*" multiple style="padding:8px" />
@@ -143,10 +141,8 @@ async function login() {
 async function loadConfig() {
   const res = await fetch('/api/config');
   const cfg = await res.json();
-  
   $('annEnabled').checked = cfg.announcement.enabled;
   $('annText').value = cfg.announcement.text || '';
-  
   currentTags = cfg.categories.filter(c => c !== '全部');
   $('tagsInput').value = currentTags.join(',');
   $('category').innerHTML = currentTags.map(t => `<option value="${t}">${t}</option>`).join('');
@@ -158,25 +154,16 @@ async function saveAnnouncement() {
   fd.append('enabled', $('annEnabled').checked ? 'true' : 'false');
   fd.append('text', $('annText').value.trim());
   
-  // 背景单图处理
-  if ($('annBgImage').files[0]) {
-    fd.append('bgImage', $('annBgImage').files[0]);
-  } else if ($('clearAnnBg').checked) {
-    fd.append('clearBg', 'true');
-  }
+  if ($('annBgImage').files[0]) fd.append('bgImage', $('annBgImage').files[0]);
+  else if ($('clearAnnBg').checked) fd.append('clearBg', 'true');
 
-  // 内容多图处理
   const contentFiles = $('annContentImages').files;
-  for(let i=0; i<contentFiles.length; i++){
-    fd.append('contentImages', contentFiles[i]);
-  }
+  for(let i=0; i<contentFiles.length; i++) fd.append('contentImages', contentFiles[i]);
   if ($('clearAnnContent').checked) fd.append('clearContent', 'true');
   if ($('appendAnnContent').checked) fd.append('appendContent', 'true');
 
   try {
-    const res = await fetch('/api/admin/announcement', {
-      method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: fd
-    });
+    const res = await fetch('/api/admin/announcement', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: fd });
     if (!res.ok) throw new Error('失败');
     $('annMsg').textContent = '✅ 公告已保存！';
     $('annBgImage').value = ''; $('annContentImages').value = '';
@@ -189,12 +176,8 @@ async function saveTags() {
   $('tagsMsg').textContent = '保存中...';
   const arr = $('tagsInput').value.split(',').map(s=>s.trim()).filter(s=>s);
   try {
-    await fetch('/api/admin/tags', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ tags: arr })
-    });
-    $('tagsMsg').textContent = '✅ 标签已更新！';
-    loadConfig();
+    await fetch('/api/admin/tags', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ tags: arr }) });
+    $('tagsMsg').textContent = '✅ 标签已更新！'; loadConfig();
     setTimeout(() => $('tagsMsg').textContent = '', 2000);
   } catch (e) { $('tagsMsg').textContent = '❌ 保存失败'; }
 }
@@ -222,15 +205,30 @@ function exportData() {
 }
 
 async function importData(e) {
-  const file = e.target.files[0]; if (!file || !confirm('导入将覆盖现有数据，确定吗？')) return e.target.value = '';
+  const file = e.target.files[0]; 
+  if (!file) return;
+  if (!confirm('导入将覆盖现有数据，确定吗？')) { e.target.value = ''; return; }
+  
   const reader = new FileReader();
   reader.onload = async (event) => {
     try {
-      const data = JSON.parse(event.target.result);
+      let data = JSON.parse(event.target.result);
+      if (data && !Array.isArray(data) && Array.isArray(data.data)) data = data.data;
+      if (!Array.isArray(data)) throw new Error('文件内容必须是 JSON 数组');
+      
       const res = await fetch('/api/admin/import', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ data }) });
-      if (!res.ok) throw new Error('导入失败');
-      alert('导入成功'); loadList();
-    } catch (err) { alert(err.message); }
+      const result = await res.json();
+      
+      if (!res.ok) {
+        if (res.status === 401) {
+          token = ''; sessionStorage.removeItem('admin_token'); showView();
+          throw new Error('登录已过期，请重新登录后再试');
+        }
+        throw new Error(result.error || '服务端拒绝导入');
+      }
+      alert(`✅ 导入成功！共恢复了 ${result.count} 条数据。`); 
+      loadList();
+    } catch (err) { alert('❌ 导入失败：' + err.message); }
     e.target.value = '';
   };
   reader.readAsText(file);
