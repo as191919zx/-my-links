@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>后台管理 - 资源社区</title>
 <style>
+  [hidden] { display: none !important; } /* 新增：强制隐藏带有 hidden 属性的元素 */
+  
   *{box-sizing:border-box}
   :root{--bg:#0e1116;--panel:#161a22;--border:#2a313d;--text:#e7ebf3;--muted:#8b94a7;--accent:#4f8cff;--radius:14px}
   body{background:var(--bg);color:var(--text);min-height:100vh;margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:20px}
@@ -36,14 +38,12 @@
   input:checked + .slider:before{transform:translateX(22px)}
   .checkbox-row{display:flex; align-items:center; gap:8px; font-size:13px; color:#ff8080; margin-top:8px;}
   
-  /* 评论样式 */
   .comment-box{background:#1c2129; border-radius:8px; padding:16px; margin-bottom:12px; border:1px solid var(--border);}
   .c-meta{font-size:12px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
   .c-resource-tag{background:rgba(79,140,255,.15);color:var(--accent);padding:2px 8px;border-radius:4px;font-weight:bold;}
   .c-imgs{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
   .c-imgs img{width:60px; height:60px; object-fit:cover; border-radius:6px; border:1px solid var(--border);}
   
-  /* 弹窗样式（修改评论用） */
   .modal{position:fixed;inset:0;z-index:1000;background:rgba(6,8,12,.8);backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px}
   .modal-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px;width:100%;max-width:500px;position:relative}
   .modal-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;}
@@ -62,7 +62,6 @@
   </div>
 
   <div id="adminView">
-    <!-- 公告设置 -->
     <div class="card">
       <h2>📢 公告设置</h2>
       <div class="form-group" style="flex-direction:row;align-items:center;gap:12px;margin-bottom:20px;">
@@ -88,7 +87,6 @@
       <p id="annMsg" style="color:#4ade80;font-size:13px;margin-top:10px;"></p>
     </div>
 
-    <!-- 标签管理 -->
     <div class="card">
       <h2>🏷️ 自定义标签</h2>
       <div class="form-group"><input type="text" id="tagsInput" placeholder="文档,工具,教程" /></div>
@@ -96,7 +94,6 @@
       <p id="tagsMsg" style="color:#4ade80;font-size:13px;margin-top:10px;"></p>
     </div>
 
-    <!-- 资源管理 -->
     <div class="card" id="formCard">
       <h2><span id="formTitle">➕ 添加新资源</span><span id="cancelEditBtn" style="font-size:12px;color:#ff8080;cursor:pointer;text-decoration:underline;display:none" onclick="resetForm()">取消编辑</span></h2>
       <div class="form-group"><label>链接地址（必填）</label><input id="url" type="url" placeholder="https://..." /></div>
@@ -113,7 +110,6 @@
       <p id="uploadMsg" style="color:var(--accent);font-size:13px;margin-top:10px"></p>
     </div>
 
-    <!-- 评论管理（发布） -->
     <div class="card">
       <h2>💬 发布评论</h2>
       <div class="form-group">
@@ -132,13 +128,11 @@
       <p id="cMsg" style="color:var(--accent);font-size:13px;margin-top:10px"></p>
     </div>
 
-    <!-- 评论列表（按资源独立展示） -->
     <div class="card">
       <h2>📝 所有评论历史 (<span id="totalComments">0</span>)</h2>
       <div id="commentsListBox"></div>
     </div>
 
-    <!-- 备份管理 -->
     <div class="card">
       <h2>📦 现有资源 (<span id="totalCount">0</span>)</h2>
       <div style="margin-bottom:15px;">
@@ -159,7 +153,7 @@
     <input type="hidden" id="editCId" />
     <div class="form-group">
       <label>修改文字内容</label>
-      <textarea id="editCContent" rows="3"></textarea>
+      <textarea id="editCContent" rows="4"></textarea>
     </div>
     <div class="form-group" style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px;">
       <label style="color:var(--muted);">操作图片</label>
@@ -178,6 +172,7 @@ let token = sessionStorage.getItem('admin_token') || '';
 let editingId = null;
 let currentList = [];
 let currentTags = [];
+let currentComments = []; 
 
 const $ = id => document.getElementById(id);
 
@@ -252,22 +247,21 @@ async function loadList() {
       </div>
     </div>`).join('');
   
-  // 刷新下拉框
   $('cResourceId').innerHTML = currentList.map(it => `<option value="${it.id}">${it.title}</option>`).join('');
 }
 
 // === 评论管理 ===
 async function loadComments() {
   const res = await fetch('/api/admin/comments', { headers: { 'Authorization': 'Bearer ' + token } });
-  const list = await res.json();
-  $('totalComments').textContent = list.length;
+  currentComments = await res.json(); 
+  $('totalComments').textContent = currentComments.length;
   
-  if(list.length === 0) {
+  if(currentComments.length === 0) {
     $('commentsListBox').innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;">暂无评论记录</p>';
     return;
   }
 
-  $('commentsListBox').innerHTML = list.map(c => `
+  $('commentsListBox').innerHTML = currentComments.map(c => `
     <div class="comment-box">
       <div class="c-meta">
         <span>归属资源：<span class="c-resource-tag">${c.resourceTitle}</span></span>
@@ -276,7 +270,7 @@ async function loadComments() {
       <div style="font-size:14px;white-space:pre-wrap; line-height:1.5;">${c.content}</div>
       ${c.images && c.images.length > 0 ? `<div class="c-imgs">${c.images.map(img => `<img src="${img}">`).join('')}</div>` : ''}
       <div style="margin-top:12px;text-align:right; border-top:1px dashed var(--border); padding-top:10px;">
-        <button class="btn-edit" onclick="openEditComment('${c.id}', '${c.content.replace(/'/g, "\\'").replace(/\n/g, '\\n')}')">✏️ 修改</button>
+        <button class="btn-edit" onclick="openEditComment('${c.id}')">✏️ 修改</button>
         <button class="btn-danger" onclick="delComment('${c.id}')">🗑️ 删除</button>
       </div>
     </div>
@@ -307,9 +301,12 @@ async function postComment() {
   } catch(e) { $('cMsg').textContent = '❌ 发布失败'; }
 }
 
-function openEditComment(id, content) {
-  $('editCId').value = id;
-  $('editCContent').value = content;
+function openEditComment(id) {
+  const c = currentComments.find(x => x.id === id);
+  if(!c) return;
+  
+  $('editCId').value = c.id;
+  $('editCContent').value = c.content;
   $('editCImages').value = '';
   $('editClearImgs').checked = false;
   $('editCMsg').textContent = '';
