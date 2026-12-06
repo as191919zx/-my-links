@@ -164,22 +164,29 @@ async function saveAnnouncement() {
 
   try {
     const res = await fetch('/api/admin/announcement', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: fd });
-    if (!res.ok) throw new Error('失败');
+    if (!res.ok) {
+      if(res.status === 401) { token = ''; sessionStorage.removeItem('admin_token'); showView(); throw new Error('登录过期'); }
+      throw new Error('失败');
+    }
     $('annMsg').textContent = '✅ 公告已保存！';
     $('annBgImage').value = ''; $('annContentImages').value = '';
     $('clearAnnBg').checked = false; $('clearAnnContent').checked = false; $('appendAnnContent').checked = false;
     setTimeout(() => $('annMsg').textContent = '', 2000);
-  } catch (e) { $('annMsg').textContent = '❌ 保存失败'; }
+  } catch (e) { $('annMsg').textContent = '❌ 保存失败：' + e.message; }
 }
 
 async function saveTags() {
   $('tagsMsg').textContent = '保存中...';
   const arr = $('tagsInput').value.split(',').map(s=>s.trim()).filter(s=>s);
   try {
-    await fetch('/api/admin/tags', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ tags: arr }) });
+    const res = await fetch('/api/admin/tags', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ tags: arr }) });
+    if (!res.ok) {
+      if(res.status === 401) { token = ''; sessionStorage.removeItem('admin_token'); showView(); throw new Error('登录过期'); }
+      throw new Error('失败');
+    }
     $('tagsMsg').textContent = '✅ 标签已更新！'; loadConfig();
     setTimeout(() => $('tagsMsg').textContent = '', 2000);
-  } catch (e) { $('tagsMsg').textContent = '❌ 保存失败'; }
+  } catch (e) { $('tagsMsg').textContent = '❌ 保存失败：' + e.message; }
 }
 
 async function loadList() {
@@ -258,17 +265,41 @@ async function submitData() {
 
   const apiUrl = editingId ? `/api/resources/${editingId}` : '/api/resources';
   const method = editingId ? 'PUT' : 'POST';
+  
   try {
     const res = await fetch(apiUrl, { method, headers: { 'Authorization': 'Bearer ' + token }, body: fd });
-    if (!res.ok) throw new Error('操作失败');
-    $('uploadMsg').textContent = '✅ 成功！'; resetForm(); setTimeout(() => $('uploadMsg').textContent = '', 3000); loadList();
-  } catch (e) { $('uploadMsg').textContent = e.message; } finally { $('submitBtn').disabled = false; }
+    
+    // 专门处理登录过期的情况
+    if (res.status === 401) {
+      token = ''; 
+      sessionStorage.removeItem('admin_token'); 
+      showView(); // 退回登录界面
+      throw new Error('登录已过期，请重新登录');
+    }
+    
+    if (!res.ok) {
+      const data = await res.json().catch(()=>({}));
+      throw new Error(data.error || '服务器报错，发布失败');
+    }
+    
+    $('uploadMsg').textContent = '✅ 成功！'; 
+    resetForm(); 
+    setTimeout(() => $('uploadMsg').textContent = '', 3000); 
+    loadList();
+  } catch (e) { 
+    $('uploadMsg').textContent = e.message; 
+  } finally { 
+    $('submitBtn').disabled = false; 
+  }
 }
 
 async function del(id) {
   if (!confirm('确定删除该资源吗？')) return;
-  await fetch('/api/resources/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
-  if (editingId === id) resetForm(); loadList();
+  try {
+    const res = await fetch('/api/resources/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+    if(res.status === 401) { token = ''; sessionStorage.removeItem('admin_token'); showView(); return; }
+    if (editingId === id) resetForm(); loadList();
+  } catch(e) { alert('删除失败'); }
 }
 
 showView();
